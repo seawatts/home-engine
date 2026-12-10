@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {hash,approvedURL} from './asset-utils.mjs';
 import {readLockedAsset} from './asset-source-cache.mjs';
+import {verifyAssetOutput} from './asset-output.mjs';
 import {optimizeGLB} from './optimize-glb.mjs';
 const dir='public/engine-assets',strict=process.argv.includes('--strict');await fs.mkdir(dir,{recursive:true});
 const lock=JSON.parse(await fs.readFile('assets.lock.json','utf8'));
@@ -24,5 +25,6 @@ const ordered=Object.fromEntries(Object.keys(rows).sort().map(k=>[k,rows[k]]));
 await fs.writeFile(path.join(dir,'catalog.json.tmp'),JSON.stringify({schemaVersion:1,assets:ordered},null,2));await fs.rename(path.join(dir,'catalog.json.tmp'),path.join(dir,'catalog.json'));
 await fs.mkdir(dir+'/basis',{recursive:true});for(const file of ['basis_transcoder.js','basis_transcoder.wasm'])await fs.copyFile('node_modules/three/examples/jsm/libs/basis/'+file,dir+'/basis/'+file);
 const count=Object.values(rows).filter(x=>x.state==='bundled').length;console.log('ASSET_SUMMARY',count,'/',specs.length,'bundled; bytes',Object.values(rows).reduce((a,x)=>a+(x.bytes??0),0));
+if(count===specs.length){const cleanup=await verifyAssetOutput(dir,ordered,{prune:true});console.log('ASSET_OUTPUT_PRUNED',cleanup.removed,'files;',cleanup.bytes,'bytes')}
 console.log('SOURCE_CACHE_SUMMARY',cacheHits,'/',specs.length,'hits; source bytes reused',sourceBytesReused);
 if(strict&&count!==specs.length){console.error('Strict asset build failed; locked assets missing.');process.exitCode=1}
