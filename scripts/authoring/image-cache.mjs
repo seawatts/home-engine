@@ -57,7 +57,7 @@ function decode(raw, key) {
 export async function openImageCache(root = defaultCacheRoot, { checkoutRoot = checkout } = {}) {
   const repo = await realpath(checkoutRoot);
   const target = resolve(root);
-  if (!outside(target, repo)) throw new Error('Image cache must be outside the checkout');
+  if (!outside(target, repo) || !outside(target, resolve(checkoutRoot))) throw new Error('Image cache must be outside the checkout');
   let stat;
   try { stat = await lstat(target); }
   catch (error) { if (error.code === 'ENOENT') return null; throw error; }
