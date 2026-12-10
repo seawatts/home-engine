@@ -1,14 +1,16 @@
 export type StreamPoint = { x: number; z: number };
 export type StreamJob = { key: string; floor: number; position?: StreamPoint };
 export type JobState = 'queued' | 'loading' | 'ready' | 'failed';
-export type StreamStatus = { total: number; queued: number; loading: number; ready: number; failed: number; visible: number[]; deferred: number; focused: boolean };
+export type StreamStatus = { total: number; queued: number; loading: number; ready: number; failed: number; visible: number[]; deferred: number; focused: boolean; evicted: number };
 const radius = 6;
+const evictionRadius = 9;
 const movementThreshold = .5;
 const distance = (a: StreamPoint, b: StreamPoint) => Math.hypot(a.x-b.x,a.z-b.z);
 const validPoint = (p: StreamPoint) => Number.isFinite(p.x) && Number.isFinite(p.z);
 
 /** Overview eagerly loads visible floors; walking prioritizes nearby furniture.
- * In-flight work finishes on view changes; completed resources stay cached.
+ * In-flight work finishes on view changes; optional eviction restores fallbacks
+ * beyond a wider walking radius to avoid thrashing at the load boundary.
  * Unlocated jobs remain eligible, and failures retain procedural stand-ins.
  */
 export class FloorAssetStream<T extends StreamJob> {
@@ -20,16 +22,20 @@ export class FloorAssetStream<T extends StreamJob> {
   private readonly load: (job: T) => Promise<boolean>;
   private readonly report: (status: StreamStatus) => void;
   private readonly limit: number;
+  private readonly evict?: (job: T) => boolean;
+  private evicted = 0;
   constructor(
     jobs: readonly T[],
     load: (job: T) => Promise<boolean>,
     report: (status: StreamStatus) => void,
     limit = 2,
+    evict?: (job: T) => boolean,
   ) {
     if (!Number.isSafeInteger(limit) || limit < 1) throw Error('Invalid streaming concurrency');
     this.load = load;
     this.report = report;
     this.limit = limit;
+    this.evict = evict;
     const keys = new Set<string>();
     this.jobs = jobs.map(job => {
       if (!job.key || keys.has(job.key) || !Number.isSafeInteger(job.floor) || job.floor < 0 || (job.position !== undefined && !validPoint(job.position))) throw Error('Invalid stream job');
@@ -44,7 +50,7 @@ export class FloorAssetStream<T extends StreamJob> {
     return d <= radius ? d : Infinity;
   }
   get status(): StreamStatus {
-    const s: StreamStatus = {total: this.jobs.length, queued: 0, loading: 0, ready: 0, failed: 0, visible: [...this.visible], deferred: 0, focused: this.focus !== null};
+    const s: StreamStatus = {total: this.jobs.length, queued: 0, loading: 0, ready: 0, failed: 0, visible: [...this.visible], deferred: 0, focused: this.focus !== null, evicted: this.evicted};
     for (const e of this.jobs) {
       s[e.state]++;
       if (e.state === 'queued' && this.visible.has(e.job.floor) && this.priority(e.job) === Infinity) s.deferred++;
@@ -64,8 +70,18 @@ export class FloorAssetStream<T extends StreamJob> {
     this.focus = focus === null ? null : {x:focus.x,z:focus.z};
     this.pump();
   }
+  private evictDistant() {
+    if (!this.evict || !this.focus) return;
+    for (const entry of this.jobs) {
+      if (entry.state !== 'ready') continue;
+      const job = entry.job;
+      if (this.visible.has(job.floor) && (!job.position || distance(this.focus,job.position) <= evictionRadius)) continue;
+      if (this.evict(job)) { entry.state = 'queued'; this.evicted++; }
+    }
+  }
   private pump() {
     if (this.disposed) return;
+    this.evictDistant();
     while (this.active < this.limit) {
       let next: (typeof this.jobs)[number] | undefined;
       let best = Infinity;
