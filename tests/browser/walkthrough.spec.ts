@@ -83,3 +83,16 @@ test('asset streaming follows floor visibility and counts every request exactly 
  expect(s.ready+s.failed+s.queued+s.loading).toBe(s.total);
  expect(s.queued).toBe(0);
 });
+
+
+test('foliage LOD diagnostics coexist with floor streaming', async({page})=>{
+ await expect.poll(async()=> (await state(page)).assets.foliage).toMatch(/\d+ near \/ \d+ far/);
+ await page.locator('[data-quality=performance]').click();
+ await expect.poll(async()=> (await state(page)).quality).toBe('performance');
+ const low=await state(page);
+ expect(low.stream?.visible).toEqual([1]);
+ expect(low.assets.foliage).toMatch(/leaf triangles before frustum culling/);
+ await page.locator('[data-floor="all"]').click();
+ await expect.poll(async()=> (await state(page)).stream?.visible).toEqual([0,1,2]);
+ await expect.poll(async()=> (await state(page)).assets.foliage).toMatch(/leaf triangles before frustum culling/);
+});
