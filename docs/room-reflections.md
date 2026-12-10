@@ -1,0 +1,5 @@
+# Room-local reflections (experimental Ultra mode)
+
+An indoor cubemap is captured from the nearest room anchor on the active floor, convolved with PMREM, and applied only to suitable glossy mesh materials in that room. Shared materials are cloned per affected mesh and restored on invalidation or leaving Ultra mode. The renderer captures one 128px cubemap after 750ms of stationary camera position, with a 2.5s minimum interval; it falls back to global HDR if floating-point targets or capture fail. Changes in daylight, paint, scanned material loads or furniture invalidate it. No continuous cube render or general bounce lighting is performed.
+
+Limitations: nearest room anchor is a heuristic, not semantic room boundaries; a single probe is not parallax-corrected and can reflect the source object itself. The capture adds a transient six-face GPU workload, and the 128px resolution is a mobile-oriented initial choice. CI tests scheduling and fallback state; iPhone visual quality and capture stalls remain to be profiled. This is not baked GI and is not enabled in Balanced/Performance.
