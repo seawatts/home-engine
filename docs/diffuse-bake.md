@@ -13,3 +13,7 @@ The build now generates six low-resolution static diffuse-sky irradiance maps fo
 Local verification: 8/8 solver + map tests passed; strict standalone TypeScript compiled. Verified sealed-vs-windowed synthetic room, calibration, bounds, pixel packing, deterministic output and budget rejection. Tested blob IDs: a9a127dc84bec233fc84c1746372532adde85bdc and c5aea142d0a103059c78e6424c246e5a17affcbe. Browser integration assertions added but not executed because Three/Vite/Playwright dependencies cannot be installed locally here.
 
 Limitations: coarse 6×6 maps, center-cell polygon/shaft approximation, simplified walls, fixed approximate albedos, no direct sun bake (dynamic shadows remain), no inter-floor transfer, no furniture occluders or wall/fixture lightmap binding yet. This is initial actual baked diffuse texture integration, not final photorealistic GI. No real device comparison claimed.
+
+## Main reconciliation
+
+Retains the guarded `release:local` watcher and asset cache ignore rule from main while adding the bake build/dev commands and generated-map ignore rule. The nine other feature file blobs remain identical to the previous PR head. Metric manifest validation and new main authoring modules remain intact. Earlier standalone test results are historical; the reconciled head still requires the full local application/build/browser verification. Do not merge or deploy until it passes.
