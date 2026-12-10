@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-type State={floor:number;mode:string;yaw:number;pitch:number;invertY:boolean;walk:number[];camera:number[];joystick:number[];stair:{low:number;high:number}|null;timeHour:number;lightMode:string;quality:string;drawCalls:number;triangles:number;stream:{total:number;queued:number;loading:number;ready:number;failed:number;visible:number[]}|null;assets:Record<string,string>};
+type State={floor:number;mode:string;yaw:number;pitch:number;invertY:boolean;walk:number[];camera:number[];joystick:number[];stair:{low:number;high:number}|null;timeHour:number;solarDate:string;solar:{altitudeDeg:number;azimuthDeg:number;direction:number[]}|null;lightMode:string;quality:string;drawCalls:number;triangles:number;stream:{total:number;queued:number;loading:number;ready:number;failed:number;visible:number[]}|null;assets:Record<string,string>};
 const state=(page:Page)=>page.evaluate(()=> (window as unknown as {__homeEngineDiagnostics:()=>State}).__homeEngineDiagnostics());
 async function pointer(page:Page,type:string,id:number,x:number,y:number){await page.locator('#stage canvas').dispatchEvent(type,{pointerId:id,pointerType:'touch',clientX:x,clientY:y,isPrimary:id===1,bubbles:true,cancelable:true,buttons:type==='pointerup'||type==='pointercancel'?0:1})}
 test.beforeEach(async({page})=>{
@@ -106,4 +106,16 @@ test('local reflection probes are gated by walkthrough and Ultra mode',async({pa
  await expect.poll(async()=> (await state(page)).assets.reflections,{timeout:30000}).toMatch(/Local probe|Unavailable/);
  await page.locator('[data-quality=balanced]').click();
  await expect.poll(async()=> (await state(page)).assets.reflections).toMatch(/Off/);
+});
+
+
+test('seasonal date changes solar altitude and persists',async({page})=>{
+ await page.locator('[data-hour="13"]').click();
+ await page.locator('#solarDate').fill('2026-06-21');
+ await expect.poll(async()=> (await state(page)).solar?.altitudeDeg).toBeGreaterThan(64);
+ await page.locator('#solarDate').fill('2026-12-21');
+ await expect.poll(async()=> (await state(page)).solar?.altitudeDeg).toBeLessThan(22);
+ await expect(page.locator('#sunsetPreset')).toHaveAttribute('data-hour','16.25');
+ await page.reload();await expect(page.locator('#loading')).toHaveCount(0);
+ expect((await state(page)).solarDate).toBe('2026-12-21');
 });

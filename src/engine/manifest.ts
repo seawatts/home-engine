@@ -1,8 +1,9 @@
+import {validateSite,type Site} from './solar.ts';
 import {validateMetricRing,containsMetricPoint,metricPlanScale} from './metric-plan.ts';
 export type Point=[number,number];
 export type Opening=[number,number,number,number,'w'|'f'|'a'|'d'];
 export type Floor={id:string;name:string;elevation:number;height:number;offsetZ:number;outline:Point[];opening:number[]|null;ceilingOpening:number[]|null};
-export type Property={schemaVersion:1;id:string;name:string;location:string;livingAreaSqFt:number;units:'plan-pixels'|'meters';origin:Point;floors:Floor[];garage:Point[];balcony:Point[];walls:{floor:number;start:Point;end:Point;openings:Opening[];exterior:boolean}[];rooms:{id:string;floor:number;name:string;position:Point;yaw:number}[];entities:{id:string;kind:string;args:unknown[]}[];stairs:{low:number;high:number;x0:number;x1:number;z:number;width:number}[];viewpoint:{floor:number;position:Point;yaw:number;photo:string|null};notes:string};
+export type Property={schemaVersion:1;id:string;name:string;location:string;livingAreaSqFt:number;units:'plan-pixels'|'meters';origin:Point;floors:Floor[];garage:Point[];balcony:Point[];walls:{floor:number;start:Point;end:Point;openings:Opening[];exterior:boolean}[];rooms:{id:string;floor:number;name:string;position:Point;yaw:number}[];entities:{id:string;kind:string;args:unknown[]}[];stairs:{low:number;high:number;x0:number;x1:number;z:number;width:number}[];viewpoint:{floor:number;position:Point;yaw:number;photo:string|null};notes:string;site?:Site};
 export const polygonArea=(p:Point[]):number=>Math.abs(p.reduce((a,v,i)=>a+v[0]*p[(i+1)%p.length][1]-v[1]*p[(i+1)%p.length][0],0))/2;
 export function metersPerPlanUnit(p:Property){if(p.units==='meters')return metricPlanScale();const a=p.floors.reduce((s,f)=>s+polygonArea(f.outline),0)-polygonArea(p.garage);if(!(a>0&&p.livingAreaSqFt>0))throw Error('Invalid area');return Math.sqrt(p.livingAreaSqFt*.09290304/a)}
 const kinds=new Set('obj sofa chair table fireplace plant lamp light cabinets bed group soft requestModel'.split(' '));
@@ -23,5 +24,5 @@ export function validateProperty(raw:unknown):Property {
   for(const w of p.walls)for(const o of w.openings)if(o[3]>p.floors[w.floor].height+.001)throw Error('Metric wall opening exceeds floor height');
   for(const r of p.rooms)if(!containsMetricPoint(p.floors[r.floor].outline,r.position))throw Error('Metric room position outside floor');
   if(!containsMetricPoint(p.floors[p.viewpoint.floor].outline,p.viewpoint.position))throw Error('Metric viewpoint outside floor');
- }metersPerPlanUnit(p);return p
+ }if(p.site!==undefined)validateSite(p.site);metersPerPlanUnit(p);return p
 }
