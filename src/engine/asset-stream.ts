@@ -1,15 +1,20 @@
-export type StreamJob = { key: string; floor: number };
+export type StreamPoint = { x: number; z: number };
+export type StreamJob = { key: string; floor: number; position?: StreamPoint };
 export type JobState = 'queued' | 'loading' | 'ready' | 'failed';
-export type StreamStatus = { total: number; queued: number; loading: number; ready: number; failed: number; visible: number[] };
+export type StreamStatus = { total: number; queued: number; loading: number; ready: number; failed: number; visible: number[]; deferred: number; focused: boolean };
+const radius = 6;
+const movementThreshold = .5;
+const distance = (a: StreamPoint, b: StreamPoint) => Math.hypot(a.x-b.x,a.z-b.z);
+const validPoint = (p: StreamPoint) => Number.isFinite(p.x) && Number.isFinite(p.z);
 
-/**
- * Bounded scheduler for floor-scoped assets. Only visible floor jobs may start.
- * In-flight jobs finish on floor changes; completed resources remain cached.
- * A failed job stays failed (the procedural stand-in remains) until a new session.
+/** Overview eagerly loads visible floors; walking prioritizes nearby furniture.
+ * In-flight work finishes on view changes; completed resources stay cached.
+ * Unlocated jobs remain eligible, and failures retain procedural stand-ins.
  */
 export class FloorAssetStream<T extends StreamJob> {
   private readonly jobs: { job: T; state: JobState }[];
   private visible = new Set<number>();
+  private focus: StreamPoint | null = null;
   private active = 0;
   private disposed = false;
   private readonly load: (job: T) => Promise<boolean>;
@@ -27,28 +32,48 @@ export class FloorAssetStream<T extends StreamJob> {
     this.limit = limit;
     const keys = new Set<string>();
     this.jobs = jobs.map(job => {
-      if (!job.key || keys.has(job.key) || !Number.isSafeInteger(job.floor) || job.floor < 0) throw Error('Invalid stream job');
+      if (!job.key || keys.has(job.key) || !Number.isSafeInteger(job.floor) || job.floor < 0 || (job.position !== undefined && !validPoint(job.position))) throw Error('Invalid stream job');
       keys.add(job.key);
       return { job, state: 'queued' };
     });
   }
+  private priority(job: T): number {
+    if (!this.visible.has(job.floor)) return Infinity;
+    if (!this.focus || !job.position) return 0;
+    const d = distance(this.focus, job.position);
+    return d <= radius ? d : Infinity;
+  }
   get status(): StreamStatus {
-    const s: StreamStatus = {total: this.jobs.length, queued: 0, loading: 0, ready: 0, failed: 0, visible: [...this.visible]};
-    for (const e of this.jobs) s[e.state]++;
+    const s: StreamStatus = {total: this.jobs.length, queued: 0, loading: 0, ready: 0, failed: 0, visible: [...this.visible], deferred: 0, focused: this.focus !== null};
+    for (const e of this.jobs) {
+      s[e.state]++;
+      if (e.state === 'queued' && this.visible.has(e.job.floor) && this.priority(e.job) === Infinity) s.deferred++;
+    }
     return s;
   }
-  setVisible(floors: readonly number[]) {
+  setVisible(floors: readonly number[]) { this.setView(floors, null); }
+  /** Atomically update floor visibility and optional world-space walking focus. */
+  setView(floors: readonly number[], focus: StreamPoint | null) {
     if (this.disposed) return;
     const next = new Set(floors);
-    if ([...next].some(n => !Number.isSafeInteger(n) || n < 0)) throw Error('Invalid visible floor');
-    if (next.size === this.visible.size && [...next].every(n => this.visible.has(n))) return;
+    if ([...next].some(n => !Number.isSafeInteger(n) || n < 0) || (focus !== null && !validPoint(focus))) throw Error('Invalid stream view');
+    const sameFloors = next.size === this.visible.size && [...next].every(n => this.visible.has(n));
+    const sameFocus = focus === null ? this.focus === null : this.focus !== null && distance(focus,this.focus) < movementThreshold;
+    if (sameFloors && sameFocus) return;
     this.visible = next;
+    this.focus = focus === null ? null : {x:focus.x,z:focus.z};
     this.pump();
   }
   private pump() {
     if (this.disposed) return;
     while (this.active < this.limit) {
-      const next = this.jobs.find(e => e.state === 'queued' && this.visible.has(e.job.floor));
+      let next: (typeof this.jobs)[number] | undefined;
+      let best = Infinity;
+      for (const entry of this.jobs) {
+        if (entry.state !== 'queued') continue;
+        const score = this.priority(entry.job);
+        if (score < best) { best = score; next = entry; }
+      }
       if (!next) break;
       next.state = 'loading';
       this.active++;
@@ -66,5 +91,6 @@ export class FloorAssetStream<T extends StreamJob> {
   dispose() {
     this.disposed = true;
     this.visible.clear();
+    this.focus = null;
   }
 }
