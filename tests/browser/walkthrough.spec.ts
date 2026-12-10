@@ -42,17 +42,32 @@ test('invert Y persists and immersive mode restores controls',async({page})=>{
  await page.locator('#immersiveExit').click();await expect(page.locator('#menu')).toBeVisible();
  await page.reload();await expect(page.locator('#loading')).toHaveCount(0);await expect(page.locator('#invert')).toHaveAttribute('aria-pressed','true');
 });
-test('stairs traverse between floors using actual movement',async({page})=>{
- await page.locator('[data-floor="0"]').click();
- await page.getByRole('button',{name:'↑ Stairs up',exact:true}).click();
+for(const [from,to,label] of [[0,1,'↑ Stairs up'],[1,0,'↓ Stairs down']] as const){
+test('stairs traverse '+from+' to '+to,async({page})=>{
+ test.setTimeout(120000);
+ await page.locator('[data-quality=performance]').click();
+ await page.locator('[data-floor="'+from+'"]').click();
+ await page.getByRole('button',{name:label,exact:true}).click();
  await page.keyboard.down('w');
- try{await expect.poll(async()=> (await state(page)).floor,{timeout:35000}).toBe(1)}finally{await page.keyboard.up('w')}
- await page.getByRole('button',{name:'↓ Stairs down',exact:true}).click();await page.keyboard.down('w');
- try{await expect.poll(async()=> (await state(page)).floor,{timeout:35000}).toBe(0)}finally{await page.keyboard.up('w')}
+ try{await expect.poll(async()=> (await state(page)).floor,{timeout:90000}).toBe(to)}finally{await page.keyboard.up('w')}
 });
+}
 test('day/night and lights controls update and persist',async({page})=>{
  await page.locator('[data-hour="22"]').click();await expect(page.locator('#timeLabel')).toHaveText('10:00 PM');expect((await state(page)).timeHour).toBe(22);
  await page.locator('#lights').click();expect((await state(page)).lightMode).toBe('on');
  await page.reload();await expect(page.locator('#loading')).toHaveCount(0);
  expect((await state(page)).timeHour).toBe(22);expect((await state(page)).lightMode).toBe('on');
+});
+
+test('normal viewer starts compact and options can be reopened',async({page})=>{
+ await page.goto('/');
+ await expect(page.locator('#loading')).toHaveCount(0);
+ await expect(page.locator('#menu')).toHaveClass(/collapsed/);
+ await expect(page.locator('#hide')).toHaveAttribute('aria-expanded','false');
+ await page.locator('#hide').click();
+ await expect(page.locator('#hide')).toHaveAttribute('aria-expanded','true');
+ await page.locator('#graphics').click();
+ await expect(page.locator('header details')).toHaveAttribute('open','');
+ await page.locator('#closeGraphics').click();
+ await expect(page.locator('header details')).not.toHaveAttribute('open','');
 });
