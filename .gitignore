@@ -11,3 +11,5 @@ public/private/
 
 playwright-report/
 test-results/
+
+public/engine-assets/

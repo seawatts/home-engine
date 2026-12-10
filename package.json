@@ -9,7 +9,10 @@
     "build": "npm run check && npm test && vite build",
     "dev": "vite",
     "test:browser": "playwright test",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "assets:prepare": "node scripts/prepare-assets.mjs",
+    "assets:strict": "node scripts/prepare-assets.mjs --strict",
+    "build:assets": "npm run assets:prepare && npm run build"
   },
   "dependencies": {
     "three": "0.180.0"
