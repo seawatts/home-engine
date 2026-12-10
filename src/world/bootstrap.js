@@ -64,15 +64,21 @@ function requestModel(g,id,w,h,d){
  const f=groups.indexOf(parent);if(f<0)throw Error('Model must be assigned to a floor');
  gltfQueue.push({g,id,w,h,d,floor:f,key:'model-'+gltfQueue.length});
 }
-function syncAssets(){if(assetStream)assetStream.setVisible(groups.flatMap((g,i)=>g.visible?[i]:[]))}
+function syncAssets(){if(assetStream)assetStream.setView(groups.flatMap((g,i)=>g.visible?[i]:[]),mode==='walk'?walk:null)}
 function loadFurniture(){
  const manager=new AssetManager(renderer);
- assetStream=new FloorAssetStream(gltfQueue,async job=>{
+ const jobs=gltfQueue.map(job=>{const p=job.g.getWorldPosition(new T.Vector3());return {...job,position:{x:p.x,z:p.z}}});
+ assetStream=new FloorAssetStream(jobs,async job=>{
    let loaded=false;
    await manager.load([job],l=>{loaded=l===1},()=>{renderer.shadowMap.needsUpdate=true});
    if(loaded){reflectionProbes?.invalidate();assets.contact=contactShadows.rebuild()+' instanced decals';showAssets();void pipeline.prewarm()}
    return loaded;
- },s=>{assets.gltf=s.ready+' of '+s.total+' loaded'+(s.failed?' · '+s.failed+' fallback':'')+(s.queued?' · '+s.queued+' queued':'')+(s.loading?' · '+s.loading+' loading':'');showAssets()},2);
+ },s=>{assets.gltf=s.ready+' of '+s.total+' loaded'+(s.failed?' · '+s.failed+' fallback':'')+(s.queued?' · '+s.queued+' queued':'')+(s.deferred?' · '+s.deferred+' distant':'')+(s.loading?' · '+s.loading+' loading':'')+(s.evicted?' · '+s.evicted+' evictions':'')+' · '+manager.residentSources+' source entries';showAssets()},2,job=>{
+   reflectionProbes?.invalidate();
+   if(!manager.unload(job.g))return false;
+   renderer.shadowMap.needsUpdate=true;sun.shadow.needsUpdate=true;
+   assets.contact=contactShadows.rebuild()+' instanced decals';return true;
+ });
  syncAssets();
 }
 const handlers={obj,sofa,chair,table,fireplace,plant,lamp,light,cabinets,bed,group,soft,requestModel},palette={oak,wood,brick,marble,fabric,navy,rug,white,black,brass,steel,concrete,ceiling,glass};const entityRegistry=new Map();
@@ -163,4 +169,4 @@ $('#floors').replaceChildren();for(let i=0;i<property.floors.length;i++){let b=d
 function resize(){const w=innerWidth,h=innerHeight;pipeline.resize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);resize();setFloor(property.viewpoint.floor);setMode('orbit');applyTime();setQuality(selectedQuality);loadFurniture();$('#loading').remove();if(new URLSearchParams(location.search).get('diagnostics')==='1')toggleMenu(true);void pipeline.prewarm();
 // Read-only, opt-in diagnostics used by browser tests; never mutate scene state.
 if(new URLSearchParams(location.search).get('diagnostics')==='1'){Object.defineProperty(window,'__homeEngineDiagnostics',{configurable:false,value:()=>({floor,mode,yaw,pitch,invertY,walk:walk.toArray(),camera:camera.position.toArray(),joystick:[...moveVector],stair:stairActive?{low:stairActive.low,high:stairActive.high}:null,timeHour,lightMode,quality:selectedQuality,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,stream:assetStream?.status??null,assets:{...assets}})})}
-let last=performance.now();function tick(now){requestAnimationFrame(tick);let dt=Math.min(Math.max((now-last)/1000,0),.25);last=now;if(document.hidden)return;waterMat.uniforms.time.value=now/1000;if(mode==='orbit'){camera.position.set(target.x+dist*Math.sin(az)*Math.cos(elev),target.y+dist*Math.sin(elev),target.z+dist*Math.cos(az)*Math.cos(elev));camera.lookAt(target)}else{let k=new Set(held.values()),f=(k.has('f')?1:0)-(k.has('b')?1:0)-moveVector[1],r=(k.has('r')?1:0)-(k.has('l')?1:0)+moveVector[0],len=Math.hypot(f,r);if(len>1){f/=len;r/=len}if(len>.075){const steps=Math.max(1,Math.ceil(dt/(1/60))),step=dt/steps;for(let i=0;i<steps;i++){let speed=(stairActive?1.45:1.9)*step;stairMovement((-Math.sin(yaw)*f+Math.cos(yaw)*r)*speed,(-Math.cos(yaw)*f-Math.sin(yaw)*r)*speed,step)}}else if(stairActive){stairMovement(0,0,dt)}camera.position.copy(walk);camera.lookAt(walk.x-Math.sin(yaw)*Math.cos(pitch),walk.y+Math.sin(pitch),walk.z-Math.cos(yaw)*Math.cos(pitch))}updateFoliage(camera.position,selectedQuality);sky.position.copy(camera.position);reflectionProbes.update(now,camera.position,floor,selectedQuality==='ultra'&&mode==='walk'&&!stairActive);pipeline.render(now,dt)}requestAnimationFrame(tick);
+let last=performance.now();function tick(now){requestAnimationFrame(tick);let dt=Math.min(Math.max((now-last)/1000,0),.25);last=now;if(document.hidden)return;waterMat.uniforms.time.value=now/1000;if(mode==='orbit'){camera.position.set(target.x+dist*Math.sin(az)*Math.cos(elev),target.y+dist*Math.sin(elev),target.z+dist*Math.cos(az)*Math.cos(elev));camera.lookAt(target)}else{let k=new Set(held.values()),f=(k.has('f')?1:0)-(k.has('b')?1:0)-moveVector[1],r=(k.has('r')?1:0)-(k.has('l')?1:0)+moveVector[0],len=Math.hypot(f,r);if(len>1){f/=len;r/=len}if(len>.075){const steps=Math.max(1,Math.ceil(dt/(1/60))),step=dt/steps;for(let i=0;i<steps;i++){let speed=(stairActive?1.45:1.9)*step;stairMovement((-Math.sin(yaw)*f+Math.cos(yaw)*r)*speed,(-Math.cos(yaw)*f-Math.sin(yaw)*r)*speed,step)}}else if(stairActive){stairMovement(0,0,dt)}syncAssets();camera.position.copy(walk);camera.lookAt(walk.x-Math.sin(yaw)*Math.cos(pitch),walk.y+Math.sin(pitch),walk.z-Math.cos(yaw)*Math.cos(pitch))}updateFoliage(camera.position,selectedQuality);sky.position.copy(camera.position);reflectionProbes.update(now,camera.position,floor,selectedQuality==='ultra'&&mode==='walk'&&!stairActive);pipeline.render(now,dt)}requestAnimationFrame(tick);
