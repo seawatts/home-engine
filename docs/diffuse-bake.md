@@ -1,0 +1,19 @@
+# Offline diffuse irradiance baking — first stage of issue #3
+
+A deterministic patch-centroid radiosity approximation, with linear RGB input, world-space meters, two-sided triangle visibility, reciprocal form factors, conservative normalization and a bounded bounce count. It accepts precomputed direct irradiance and optional emissive radiosity; returns indirect irradiance separately to avoid double-counting direct lighting. No runtime GPU work, network, dependencies or cloud compute.
+
+Verified locally with Node 22.16.0: 5/5 tests passed and strict standalone TypeScript compiled. Tests cover analytic inverse-square colored transfer, two-sided occlusion and backfaces, self-intersection endpoints, emissive and multi-bounce transfer, conservation bounds and deterministic output, and workload limits. Local Git blob IDs: 04aaab686b9b119836d3e9651f3b9a880a5eb060 (solver) and be315c552b6a7b9bd2f95edba90c01983afce51a (tests).
+
+Limitations: centroid approximation and global normalization can underestimate bounce in coarse or near-field patches. Direct irradiance is provided by the caller, not calculated here. The solver is quadratic in patches and linear in occluders for each candidate pair, hence strict work budgets; not a production-scale ray accelerator. This PR does not generate UV lightmaps, export actual property geometry, compute sun/fixture visibility, integrate the output into PBR materials, implement invalidation, or establish a real-device visual benchmark. These are subsequent tasks. The complete app verification and prebuilt release are still required before merge under the local-only policy.
+
+## Floor and ceiling lightmap integration
+
+The build now generates six low-resolution static diffuse-sky irradiance maps for the fictional three-floor fixture. Each floor is solved separately: sample the floor/ceiling grid, split wall faces around rectangular openings, test sky and patch-to-patch visibility, then bake three bounces. The static JSON encodes linear RGB pixels (8-bit). Three.js binds them as linear-filtered DataTextures on a separate UV1 channel, keeping repeating PBR textures on UV0. Daylight intensity scales the baked sky contribution; night and repainting a floor away from the original colors disable the corresponding maps. The source maps are synchronized when scanned materials arrive; local specular probes exclude baked surfaces. No per-frame ray or bake work. Build and dev commands generate fresh maps before bundling; generated JSON is gitignored.
+
+Local verification: 8/8 solver + map tests passed; strict standalone TypeScript compiled. Verified sealed-vs-windowed synthetic room, calibration, bounds, pixel packing, deterministic output and budget rejection. Tested blob IDs: a9a127dc84bec233fc84c1746372532adde85bdc and c5aea142d0a103059c78e6424c246e5a17affcbe. Browser integration assertions added but not executed because Three/Vite/Playwright dependencies cannot be installed locally here.
+
+Limitations: coarse 6×6 maps, center-cell polygon/shaft approximation, simplified walls, fixed approximate albedos, no direct sun bake (dynamic shadows remain), no inter-floor transfer, no furniture occluders or wall/fixture lightmap binding yet. This is initial actual baked diffuse texture integration, not final photorealistic GI. No real device comparison claimed.
+
+## Main reconciliation
+
+Retains the guarded `release:local` watcher and asset cache ignore rule from main while adding the bake build/dev commands and generated-map ignore rule. The nine other feature file blobs remain identical to the previous PR head. Metric manifest validation and new main authoring modules remain intact. Earlier standalone test results are historical; the reconciled head still requires the full local application/build/browser verification. Do not merge or deploy until it passes.
