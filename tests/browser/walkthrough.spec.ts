@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-type State={floor:number;mode:string;yaw:number;pitch:number;invertY:boolean;walk:number[];camera:number[];joystick:number[];stair:{low:number;high:number}|null;timeHour:number;lightMode:string;quality:string;drawCalls:number;triangles:number;assets:Record<string,string>};
+type State={floor:number;mode:string;yaw:number;pitch:number;invertY:boolean;walk:number[];camera:number[];joystick:number[];stair:{low:number;high:number}|null;timeHour:number;lightMode:string;quality:string;drawCalls:number;triangles:number;stream:{total:number;queued:number;loading:number;ready:number;failed:number;visible:number[]}|null;assets:Record<string,string>};
 const state=(page:Page)=>page.evaluate(()=> (window as unknown as {__homeEngineDiagnostics:()=>State}).__homeEngineDiagnostics());
 async function pointer(page:Page,type:string,id:number,x:number,y:number){await page.locator('#stage canvas').dispatchEvent(type,{pointerId:id,pointerType:'touch',clientX:x,clientY:y,isPrimary:id===1,bubbles:true,cancelable:true,buttons:type==='pointerup'||type==='pointercancel'?0:1})}
 test.beforeEach(async({page})=>{
@@ -70,4 +70,16 @@ test('normal viewer starts compact and options can be reopened',async({page})=>{
  await expect(page.locator('header details')).toHaveAttribute('open','');
  await page.locator('#closeGraphics').click();
  await expect(page.locator('header details')).not.toHaveAttribute('open','');
+});
+
+test('asset streaming follows floor visibility and counts every request exactly once',async({page})=>{
+ await expect.poll(async()=> (await state(page)).stream?.visible).toEqual([1]);
+ await page.locator('[data-floor="0"]').click();
+ await expect.poll(async()=> (await state(page)).stream?.visible).toEqual([0]);
+ await page.locator('[data-floor="all"]').click();
+ await expect.poll(async()=> (await state(page)).stream?.visible).toEqual([0,1,2]);
+ await expect.poll(async()=> (await state(page)).stream?.loading).toBe(0);
+ const s=(await state(page)).stream!;
+ expect(s.ready+s.failed+s.queued+s.loading).toBe(s.total);
+ expect(s.queued).toBe(0);
 });

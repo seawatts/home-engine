@@ -1,0 +1,5 @@
+# Floor-scoped asset streaming
+
+Detailed glTF requests are tagged with their owning floor. A two-slot scheduler only starts jobs on currently visible floors, including both floors during stair traversal. In-flight requests finish rather than being cancelled on navigation, and the existing model cache deduplicates downloads by asset ID. Failed loads preserve the stand-ins. Loaded objects remain resident to prevent repeat decode stalls; eviction and room/portal-level streaming are future work. The read-only diagnostics expose counts and visible floors. This changes only model loading, not the static structural scene or material downloads.
+
+Validation: scheduler tests cover visibility, concurrent work, floor changes, failures, duplicate keys and disposal. Browser coverage checks visible-floor transitions and terminal accounting. A real-device comparison on a property with models across multiple floors is still required to quantify memory and startup improvements. The small demo has detailed models on its main floor only.
