@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-type State={floor:number;mode:string;yaw:number;pitch:number;invertY:boolean;walk:number[];camera:number[];joystick:number[];stair:{low:number;high:number}|null;timeHour:number;lightMode:string;quality:string;drawCalls:number;triangles:number;stream:{total:number;queued:number;loading:number;ready:number;failed:number;visible:number[]}|null;assets:Record<string,string>};
+type State={floor:number;mode:string;yaw:number;pitch:number;invertY:boolean;walk:number[];camera:number[];joystick:number[];stair:{low:number;high:number}|null;timeHour:number;lightMode:string;quality:string;drawCalls:number;triangles:number;stream:{total:number;queued:number;loading:number;ready:number;failed:number;visible:number[];deferred:number;focused:boolean}|null;assets:Record<string,string>};
 const state=(page:Page)=>page.evaluate(()=> (window as unknown as {__homeEngineDiagnostics:()=>State}).__homeEngineDiagnostics());
 async function pointer(page:Page,type:string,id:number,x:number,y:number){await page.locator('#stage canvas').dispatchEvent(type,{pointerId:id,pointerType:'touch',clientX:x,clientY:y,isPrimary:id===1,bubbles:true,cancelable:true,buttons:type==='pointerup'||type==='pointercancel'?0:1})}
 test.beforeEach(async({page})=>{
@@ -106,4 +106,17 @@ test('local reflection probes are gated by walkthrough and Ultra mode',async({pa
  await expect.poll(async()=> (await state(page)).assets.reflections,{timeout:30000}).toMatch(/Local probe|Unavailable/);
  await page.locator('[data-quality=balanced]').click();
  await expect.poll(async()=> (await state(page)).assets.reflections).toMatch(/Off/);
+});
+
+
+test('walkthrough enables proximity streaming and overview restores eager loading',async({page})=>{
+ await page.locator('[data-mode=walk]').click();
+ await expect.poll(async()=> (await state(page)).stream?.focused).toBe(true);
+ await page.locator('[data-floor="0"]').click();
+ await expect.poll(async()=> (await state(page)).stream?.visible).toEqual([0]);
+ expect((await state(page)).stream?.focused).toBe(true);
+ await page.locator('[data-floor="all"]').click();
+ await expect.poll(async()=> (await state(page)).stream?.focused).toBe(false);
+ await expect.poll(async()=> (await state(page)).stream?.queued).toBe(0);
+ expect((await state(page)).stream?.deferred).toBe(0);
 });
