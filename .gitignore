@@ -8,3 +8,8 @@ public/private/
 *.local.json
 *.glb
 *.hdr
+
+playwright-report/
+test-results/
+
+public/engine-assets/

@@ -23,3 +23,12 @@ Khronos glTF Sample Assets: Sheen Chair (Wayfair LLC, CC0); Sheen Wood Leather S
 
 ## Validation
 Static checks and tests are mandatory. Browser and physical iPhone rendering and performance must be validated before promotion. The public demo is not a photorealistic reconstruction or measurement survey.
+
+## Browser tests
+Run `npx playwright install chromium`, `npm run build`, and `npm run test:browser`. The suite uses a landscape mobile viewport and software WebGL, with network fallback coverage. Physical iPhone performance still requires real-device testing. A read-only `?diagnostics=1` mode exposes live scene state for regression tests.
+
+## Build-time graphics assets
+`npm run assets:prepare` downloads the approved Poly Haven maps and HDR and Khronos GLBs, validates binary envelopes and embedded glTF dependencies, applies byte limits and writes a content-addressed catalog to `public/engine-assets/`. Vercel builds package those assets using `npm run build:assets`. `npm run assets:strict` fails if any selected asset is missing. The browser loads only same-origin packaged assets; missing entries retain procedural substitutes. Source URLs, checksums and licensing are recorded in the catalog. Source URLs are not yet pinned by a reviewed asset lockfile; that and compression conversion remain tracked in issue #2.
+
+## Compact viewer and contact lighting
+The mobile viewer starts with a compact toolbar. Options expands a height-bounded scrolling panel, and diagnostics is separately dismissible. Furniture grounding uses one instanced contact decal batch per floor, rebuilt after GLTF replacement. It is a low-cost AO approximation, not baked global illumination. Daylight ambient fill has been reduced to emphasize direct sunlight. Verify both quality and frame rate on actual devices.
