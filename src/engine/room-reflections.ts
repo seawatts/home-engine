@@ -78,7 +78,7 @@ export class RoomReflections{
   const bounds=new Box3(),center=new Vector3(),size=new Vector3();
   floor.updateWorldMatrix(true,true);
   floor.traverse(obj=>{
-   if(!(obj instanceof Mesh))return;
+   if(!(obj instanceof Mesh)||obj.userData.bakedLightmap)return;
    const source=Array.isArray(obj.material)?obj.material:[obj.material];
    if(!source.some(m=>m instanceof MeshStandardMaterial&&!m.envMap&&m.roughness<.6))return;
    bounds.setFromObject(obj);bounds.getCenter(center);bounds.getSize(size);

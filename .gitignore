@@ -15,3 +15,4 @@ test-results/
 public/engine-assets/
 
 .asset-cache/
+src/generated/

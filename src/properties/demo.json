@@ -965,5 +965,11 @@
     "yaw": 0,
     "photo": null
   },
-  "notes": "Entirely synthetic demonstration, no listing-derived data."
+  "notes": "Entirely synthetic demonstration, no listing-derived data. Solar site uses approximate Seattle regional coordinates and an illustrative north alignment, not a real property.",
+  "site": {
+    "latitude": 47.61,
+    "longitude": -122.33,
+    "timeZone": "America/Los_Angeles",
+    "northYawDeg": 0
+  }
 }

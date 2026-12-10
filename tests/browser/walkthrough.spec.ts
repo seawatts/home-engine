@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-type State={floor:number;mode:string;yaw:number;pitch:number;invertY:boolean;walk:number[];camera:number[];joystick:number[];stair:{low:number;high:number}|null;timeHour:number;lightMode:string;quality:string;drawCalls:number;triangles:number;stream:{total:number;queued:number;loading:number;ready:number;failed:number;visible:number[]}|null;assets:Record<string,string>};
+type State={floor:number;mode:string;yaw:number;pitch:number;invertY:boolean;walk:number[];camera:number[];joystick:number[];stair:{low:number;high:number}|null;timeHour:number;solarDate:string;solar:{altitudeDeg:number;azimuthDeg:number;direction:number[]}|null;lightMode:string;quality:string;drawCalls:number;triangles:number;stream:{total:number;queued:number;loading:number;ready:number;failed:number;visible:number[];deferred:number;focused:boolean;evicted:number}|null;assets:Record<string,string>};
 const state=(page:Page)=>page.evaluate(()=> (window as unknown as {__homeEngineDiagnostics:()=>State}).__homeEngineDiagnostics());
 async function pointer(page:Page,type:string,id:number,x:number,y:number){await page.locator('#stage canvas').dispatchEvent(type,{pointerId:id,pointerType:'touch',clientX:x,clientY:y,isPrimary:id===1,bubbles:true,cancelable:true,buttons:type==='pointerup'||type==='pointercancel'?0:1})}
 test.beforeEach(async({page})=>{
@@ -106,4 +106,69 @@ test('local reflection probes are gated by walkthrough and Ultra mode',async({pa
  await expect.poll(async()=> (await state(page)).assets.reflections,{timeout:30000}).toMatch(/Local probe|Unavailable/);
  await page.locator('[data-quality=balanced]').click();
  await expect.poll(async()=> (await state(page)).assets.reflections).toMatch(/Off/);
+});
+
+
+test('seasonal date changes solar altitude and persists',async({page})=>{
+ await page.locator('[data-hour="13"]').click();
+ await page.locator('#solarDate').fill('2026-06-21');
+ await expect.poll(async()=> (await state(page)).solar?.altitudeDeg).toBeGreaterThan(64);
+ await page.locator('#solarDate').fill('2026-12-21');
+ await expect.poll(async()=> (await state(page)).solar?.altitudeDeg).toBeLessThan(22);
+ await expect(page.locator('#sunsetPreset')).toHaveAttribute('data-hour','16.25');
+ await page.reload();await expect(page.locator('#loading')).toHaveCount(0);
+ expect((await state(page)).solarDate).toBe('2026-12-21');
+});
+
+
+test('walkthrough enables proximity streaming and overview restores eager loading',async({page})=>{
+ await page.locator('[data-mode=walk]').click();
+ await expect.poll(async()=> (await state(page)).stream?.focused).toBe(true);
+ await page.locator('[data-floor="0"]').click();
+ await expect.poll(async()=> (await state(page)).stream?.visible).toEqual([0]);
+ expect((await state(page)).stream?.focused).toBe(true);
+ await page.locator('[data-floor="all"]').click();
+ await expect.poll(async()=> (await state(page)).stream?.focused).toBe(false);
+ await expect.poll(async()=> (await state(page)).stream?.queued).toBe(0);
+ expect((await state(page)).stream?.deferred).toBe(0);
+});
+
+
+test('packaged furniture is evicted on a hidden floor and reloaded in overview',async({page})=>{
+ const packaged=await page.evaluate(async()=>{
+  try{const r=await fetch('/engine-assets/catalog.json');if(!r.ok)return false;const c=await r.json();return ['SheenWoodLeatherSofa','SheenChair'].every(k=>c.assets?.[k]?.state==='bundled')}catch{return false}
+ });
+ test.skip(!packaged,'Requires packaged GLBs; verify:local runs strict asset preparation');
+ await expect.poll(async()=> (await state(page)).stream?.ready,{timeout:30000}).toBe(2);
+ await page.locator('[data-mode=walk]').click();
+ await page.locator('[data-floor="0"]').click();
+ await expect.poll(async()=> (await state(page)).stream?.ready).toBe(0);
+ await expect.poll(async()=> (await state(page)).stream?.evicted).toBeGreaterThanOrEqual(2);
+ await page.locator('[data-floor="all"]').click();
+ await expect.poll(async()=> (await state(page)).stream?.ready,{timeout:30000}).toBe(2);
+ expect((await state(page)).stream?.failed).toBe(0);
+});
+
+
+test('baked diffuse lightmaps bind on daylight and disable at night or after repaint',async({page})=>{
+ await page.locator('[data-hour="13"]').click();
+ await expect.poll(async()=> (await state(page)).assets.lightmaps).toBe('6 of 6 active · diffuse sky bake');
+ await page.locator('[data-hour="22"]').click();
+ await expect.poll(async()=> (await state(page)).assets.lightmaps).toBe('0 of 6 active · diffuse sky bake');
+ await page.locator('[data-hour="13"]').click();await page.locator('[data-color="#a4ad92"]').click();
+ await expect.poll(async()=> (await state(page)).assets.lightmaps).toBe('4 of 6 active · diffuse sky bake');
+ await page.locator('[data-color="#e8e3d8"]').click();
+ await expect.poll(async()=> (await state(page)).assets.lightmaps).toBe('6 of 6 active · diffuse sky bake');
+});
+ 
+test('seasonal sun, baked lighting and proximity streaming coexist',async({page})=>{
+ await page.locator('[data-hour="13"]').click();
+ await page.locator('#solarDate').fill('2026-12-21');
+ await expect.poll(async()=> (await state(page)).solar?.altitudeDeg).toBeLessThan(22);
+ await expect.poll(async()=> (await state(page)).assets.lightmaps).toBe('6 of 6 active · diffuse sky bake');
+ await page.locator('[data-mode=walk]').click();
+ await expect.poll(async()=> (await state(page)).stream?.focused).toBe(true);
+ await page.locator('[data-hour="22"]').click();
+ await expect.poll(async()=> (await state(page)).assets.lightmaps).toBe('0 of 6 active · diffuse sky bake');
+ expect((await state(page)).stream?.focused).toBe(true);
 });
