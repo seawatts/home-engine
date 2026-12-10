@@ -73,7 +73,12 @@ function loadFurniture(){
    await manager.load([job],l=>{loaded=l===1},()=>{renderer.shadowMap.needsUpdate=true});
    if(loaded){reflectionProbes?.invalidate();assets.contact=contactShadows.rebuild()+' instanced decals';showAssets();void pipeline.prewarm()}
    return loaded;
- },s=>{assets.gltf=s.ready+' of '+s.total+' loaded'+(s.failed?' · '+s.failed+' fallback':'')+(s.queued?' · '+s.queued+' queued':'')+(s.deferred?' · '+s.deferred+' distant':'')+(s.loading?' · '+s.loading+' loading':'');showAssets()},2);
+ },s=>{assets.gltf=s.ready+' of '+s.total+' loaded'+(s.failed?' · '+s.failed+' fallback':'')+(s.queued?' · '+s.queued+' queued':'')+(s.deferred?' · '+s.deferred+' distant':'')+(s.loading?' · '+s.loading+' loading':'')+(s.evicted?' · '+s.evicted+' evictions':'')+' · '+manager.residentSources+' source entries';showAssets()},2,job=>{
+   reflectionProbes?.invalidate();
+   if(!manager.unload(job.g))return false;
+   renderer.shadowMap.needsUpdate=true;sun.shadow.needsUpdate=true;
+   assets.contact=contactShadows.rebuild()+' instanced decals';return true;
+ });
  syncAssets();
 }
 const handlers={obj,sofa,chair,table,fireplace,plant,lamp,light,cabinets,bed,group,soft,requestModel},palette={oak,wood,brick,marble,fabric,navy,rug,white,black,brass,steel,concrete,ceiling,glass};const entityRegistry=new Map();
