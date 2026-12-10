@@ -36,7 +36,9 @@ function localClock(utc: number, zone: string): number {
 export function civilToUtc(date: string, hour: number, zone: string): number {
   const [y,m,d] = dateParts(date);
   if (!Number.isFinite(hour) || hour < 0 || hour >= 24) throw Error('Invalid solar hour');
-  const civil = Date.UTC(y,m-1,d) + Math.round(hour*3600)*1000;
+  return resolveCivil(Date.UTC(y,m-1,d) + Math.round(hour*3600)*1000,zone);
+}
+function resolveCivil(civil: number, zone: string): number {
   const offsets = new Set([-dayMs,0,dayMs].map(delta => { const t=civil+delta; return localClock(t,zone)-t; }));
   const candidates = [...offsets].map(offset => civil-offset).sort((a,b)=>a-b);
   const exact = candidates.find(t => localClock(t,zone) === civil);
@@ -70,14 +72,25 @@ export function solarPosition(utcMs: number, site: Site): SolarPosition {
   return { altitudeDeg: Math.asin(up)/rad, azimuthDeg, direction: [east*Math.cos(angle)+north*Math.sin(angle),up,east*Math.sin(angle)-north*Math.cos(angle)] };
 }
 export function sunAt(date: string,hour: number,site: Site): SolarPosition { return solarPosition(civilToUtc(date,hour,site.timeZone),site); }
-/** Last descending geometric horizon crossing, rounded to UI quarter-hour; null at polar day/night. */
+/** Last descending geometric horizon crossing in the actual local civil day, rounded to the UI quarter-hour. */
 export function sunsetHour(date: string, site: Site): number | null {
-  let previous = sunAt(date,0,site).altitudeDeg;
-  let result: number|null = null;
-  for(let h=.5;h<24;h+=.5){
-    const alt=sunAt(date,h,site).altitudeDeg;
-    if(previous>=0&&alt<0){let lo=h-.5,hi=h;for(let i=0;i<10;i++){const mid=(lo+hi)/2;if(sunAt(date,mid,site).altitudeDeg>=0)lo=mid;else hi=mid;}result=Math.min(23.75,Math.round((lo+hi)*2)/4);}
-    previous=alt;
+  const [y,m,d] = dateParts(date);
+  const civil = Date.UTC(y,m-1,d);
+  const start = resolveCivil(civil,site.timeZone);
+  const end = resolveCivil(civil+dayMs,site.timeZone)-1000;
+  if(end<=start)return null;
+  const step = 5*60*1000;
+  const altitude = (t: number) => solarPosition(t,site).altitudeDeg;
+  let previous = start, previousAltitude = altitude(start), result: number|null = null;
+  while(previous<end){
+    const t=Math.min(previous+step,end), alt=altitude(t);
+    if(previousAltitude>=0&&alt<0){
+      let lo=previous,hi=t;
+      while(hi-lo>1000){const mid=Math.floor((lo+hi)/2000)*1000;if(altitude(mid)>=0)lo=mid;else hi=mid;}
+      const hour=(localClock(lo,site.timeZone)-civil)/3600000;
+      if(hour>=0&&hour<24)result=Math.min(23.75,Math.round(hour*4)/4);
+    }
+    previous=t;previousAltitude=alt;
   }
   return result;
 }
