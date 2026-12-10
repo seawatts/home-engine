@@ -96,3 +96,14 @@ test('foliage LOD diagnostics coexist with floor streaming', async({page})=>{
  await expect.poll(async()=> (await state(page)).stream?.visible).toEqual([0,1,2]);
  await expect.poll(async()=> (await state(page)).assets.foliage).toMatch(/leaf triangles before frustum culling/);
 });
+
+
+test('local reflection probes are gated by walkthrough and Ultra mode',async({page})=>{
+ await page.locator('[data-quality=balanced]').click();
+ await page.locator('[data-mode=walk]').click();
+ await expect.poll(async()=> (await state(page)).assets.reflections).toMatch(/Off/);
+ await page.locator('[data-quality=ultra]').click();
+ await expect.poll(async()=> (await state(page)).assets.reflections,{timeout:30000}).toMatch(/Local probe|Unavailable/);
+ await page.locator('[data-quality=balanced]').click();
+ await expect.poll(async()=> (await state(page)).assets.reflections).toMatch(/Off/);
+});
