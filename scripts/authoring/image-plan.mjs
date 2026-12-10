@@ -53,7 +53,7 @@ export function planImageBatch(inputs, { budgetMicros = 0, reviewedPrices = {}, 
 }
 
 // Only consume cached bytes after validating their content hash.
-// The cache reader will supply these verified keys to the planner in a later slice.
+// The persistent cache reader supplies these verified keys to the planner.
 export function verifyCachedImage(bytes, expectedSha256) {
   if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) return false;
   return typeof expectedSha256 === 'string' && /^[a-f0-9]{64}$/.test(expectedSha256)
