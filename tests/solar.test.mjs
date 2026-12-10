@@ -31,3 +31,22 @@ test('site orientation rotates normalized world direction without changing altit
 test('polar summer has no descending horizon crossing',()=>{
  assert.equal(sunsetHour('2026-06-21',{latitude:89,longitude:0,timeZone:'UTC',northYawDeg:0}),null);
 });
+test('late and short daylight crossings near the polar circle are retained',()=>{
+ const late={latitude:66.46,longitude:0,timeZone:'UTC',northYawDeg:0};
+ assert.ok(sunAt('2026-06-21',23.5,late).altitudeDeg>0);
+ assert.ok(sunAt('2026-06-21',23.99,late).altitudeDeg<0);
+ assert.equal(sunsetHour('2026-06-21',late),23.75);
+ const brief={...late,latitude:66.56,longitude:-3.7};
+ assert.ok(sunAt('2026-12-21',12.22,brief).altitudeDeg>0);
+ assert.equal(sunsetHour('2026-12-21',brief),12.25);
+});
+test('sunset respects DST, fractional offsets, skipped civil days and supported year boundary',()=>{
+ assert.equal(sunsetHour('2026-03-08',site),19);
+ assert.equal(sunsetHour('2026-11-01',site),16.75);
+ const nepal={latitude:27.7,longitude:85.3,timeZone:'Asia/Kathmandu',northYawDeg:0};
+ assert.equal(new Date(civilToUtc('2026-06-21',12,nepal.timeZone)).toISOString(),'2026-06-21T06:15:00.000Z');
+ assert.ok(sunsetHour('2026-06-21',nepal)>18.75);
+ assert.equal(sunsetHour('2011-12-30',{latitude:-13.8,longitude:-171.8,timeZone:'Pacific/Apia',northYawDeg:0}),null);
+ assert.ok(sunsetHour('2100-12-31',site)>16);
+ assert.equal(sunsetHour('2026-12-21',{latitude:89,longitude:0,timeZone:'UTC',northYawDeg:0}),null);
+});
