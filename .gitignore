@@ -13,3 +13,5 @@ playwright-report/
 test-results/
 
 public/engine-assets/
+
+.asset-cache/
