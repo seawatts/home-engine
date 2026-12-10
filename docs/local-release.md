@@ -11,3 +11,7 @@ On a network-enabled local machine, use Node 22+, install dependencies once (npm
 - If local dependency installation or prebuilt upload is unavailable, stop rather than using paid remote compute. A configuration commit removing cloud triggers is a control-plane change, not a graphics release.
 
 Existing assets are content-addressed; cache headers keep immutable model and texture payloads cached for a year. The catalog revalidates, so changed assets are fetched using their new hashed names.
+
+## Reuse reviewed source assets
+
+After a successful asset download, original source bytes are stored in the ignored `.asset-cache/v1/` directory outside `public`. Each subsequent asset build checks the approved URL, locked byte count, SHA-256 and format before accepting a cache hit; invalid entries must be fetched again and verified. Downloads are committed to the cache atomically. The current nine-source lock totals 33,837,617 bytes (about 33.8 MB), so a fully warmed cache can avoid that much repeated source download per build. This is a lock-derived potential saving, not a measured CDN transfer. Derived Meshopt assets are still rebuilt with the installed toolchain; neither the release validation gate nor optimizer checks are skipped. The cache is per checkout, requires an initial successful download, and does not replace npm or Playwright caches. It may be removed manually to reclaim disk space; never copy it into the deployment. `SOURCE_CACHE_SUMMARY` reports hits and reused bytes.
