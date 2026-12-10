@@ -138,7 +138,7 @@ test('packaged furniture is evicted on a hidden floor and reloaded in overview',
  const packaged=await page.evaluate(async()=>{
   try{const r=await fetch('/engine-assets/catalog.json');if(!r.ok)return false;const c=await r.json();return ['SheenWoodLeatherSofa','SheenChair'].every(k=>c.assets?.[k]?.state==='bundled')}catch{return false}
  });
- test.skip(!packaged,'Requires packaged GLBs; verify:local runs strict asset preparation');
+ expect(packaged,'Required packaged GLBs are missing from the tested build; run npm run assets:strict and rebuild').toBe(true);
  await expect.poll(async()=> (await state(page)).stream?.ready,{timeout:30000}).toBe(2);
  await page.locator('[data-mode=walk]').click();
  await page.locator('[data-floor="0"]').click();
