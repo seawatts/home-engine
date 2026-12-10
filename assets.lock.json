@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "assets": {
+    "DiffuseTransmissionPlant": {
+      "source": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DiffuseTransmissionPlant/glTF-Binary/DiffuseTransmissionPlant.glb",
+      "sha256": "1748be8847e24bdd5cb6c5ac2bfd0afe8f11efc4f85091148550555e47c7ee83",
+      "bytes": 5759100,
+      "license": "Darmstadt Graphics Group / Eric Chadwick, CC BY 4.0; original Rico Cilliers, CC0",
+      "sourcePage": "https://github.khronos.org/glTF-Assets/"
+    },
+    "SheenChair": {
+      "source": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SheenChair/glTF-Binary/SheenChair.glb",
+      "sha256": "f0af2a2b102d28d540236306ae19f8fb36842df76bd38cf76f063f9bd2853399",
+      "bytes": 4125648,
+      "license": "Wayfair LLC / Eric Chadwick, CC0-1.0",
+      "sourcePage": "https://github.khronos.org/glTF-Assets/"
+    },
+    "SheenWoodLeatherSofa": {
+      "source": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SheenWoodLeatherSofa/glTF-Binary/SheenWoodLeatherSofa.glb",
+      "sha256": "5349e042ad41e695e89f1110230c4ee0c75b2bc62ef830c7016be6ecf665bfb6",
+      "bytes": 10107912,
+      "license": "Darmstadt Graphics Group / Eric Chadwick, CC BY 4.0; original Fran Calvente, CC0",
+      "sourcePage": "https://github.khronos.org/glTF-Assets/"
+    },
+    "floor": {
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor/wood_floor_diff_2k.jpg",
+      "sha256": "7c3ff1164c8dd0758ef2c048e9a266d28174120de01052ec40e6ca486177345c",
+      "bytes": 2983667,
+      "license": "CC0-1.0 (Poly Haven)",
+      "sourcePage": "https://polyhaven.com/a/wood_floor"
+    },
+    "floorNormal": {
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor/wood_floor_nor_gl_2k.jpg",
+      "sha256": "eff2e4db46bab930dc05997faf5085157eec4fd652cdfc6cd01fa11edd56ef10",
+      "bytes": 1863576,
+      "license": "CC0-1.0 (Poly Haven)",
+      "sourcePage": "https://polyhaven.com/a/wood_floor"
+    },
+    "floorRoughness": {
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor/wood_floor_rough_2k.jpg",
+      "sha256": "297eda0d75f2020cc541dbf242e1f5fd058053249567f49a4506fc2c5b1a172b",
+      "bytes": 2267559,
+      "license": "CC0-1.0 (Poly Haven)",
+      "sourcePage": "https://polyhaven.com/a/wood_floor"
+    },
+    "hdr": {
+      "source": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloppenheim_05_puresky_1k.hdr",
+      "sha256": "9da5a7f9c799fa6e41cac8fbc4fb7aa2d4556e2f00ce9943abe0fd83b6d4caf5",
+      "bytes": 1086297,
+      "license": "CC0-1.0 (Poly Haven)",
+      "sourcePage": "https://polyhaven.com/a/kloppenheim_05_puresky"
+    },
+    "plasterNormal": {
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_nor_gl_2k.jpg",
+      "sha256": "2d601a46ed5ce2af866741c53cafa3cba472620c272e633b6484d4de16a80eb1",
+      "bytes": 4048392,
+      "license": "CC0-1.0 (Poly Haven)",
+      "sourcePage": "https://polyhaven.com/a/painted_plaster_wall"
+    },
+    "plasterRoughness": {
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_rough_2k.jpg",
+      "sha256": "35aad595469533cc3b7cc209cc6c7e065d660211f02c867f4492d3b371b1fee1",
+      "bytes": 1595466,
+      "license": "CC0-1.0 (Poly Haven)",
+      "sourcePage": "https://polyhaven.com/a/painted_plaster_wall"
+    }
+  }
+}
