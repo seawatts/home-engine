@@ -1,0 +1,7 @@
+export type QualityMode='performance'|'balanced'|'ultra';
+export const profiles={performance:{min:.65,max:1,target:20},balanced:{min:.7,max:1.5,target:23},ultra:{min:.75,max:1.8,target:32}} as const;
+export class AdaptiveResolution{mode:QualityMode;ratio:number;averageMs=16.7;private samples=0;private cooldown=0;private fast=0;
+ constructor(mode:QualityMode,dpr:number){this.mode=mode;this.ratio=Math.min(dpr,profiles[mode].max)}
+ setMode(mode:QualityMode,dpr:number){this.mode=mode;this.ratio=Math.min(dpr,profiles[mode].max);this.samples=0;this.fast=0;this.cooldown=30;return this.ratio}
+ observe(ms:number,dpr:number):number|null{if(!Number.isFinite(ms)||ms<=0||ms>180)return null;const p=profiles[this.mode];this.averageMs=this.averageMs*.92+ms*.08;this.samples++;if(this.cooldown>0){this.cooldown--;return null}if(this.samples<60)return null;this.samples=0;let next=this.ratio;const cap=Math.min(dpr,p.max),min=Math.min(cap,p.min);if(this.averageMs>p.target*1.18){next=Math.max(min,this.ratio-.12);this.fast=0}else if(this.averageMs<p.target*.72){if(++this.fast>=3){next=Math.min(cap,this.ratio+.08);this.fast=0}}else this.fast=0;if(Math.abs(next-this.ratio)<.025)return null;this.ratio=next;this.cooldown=60;return next}
+}

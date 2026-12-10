@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.vercel/
+.env*
+!.env.example
+src/properties/private/
+public/private/
+*.local.json
+*.glb
+*.hdr

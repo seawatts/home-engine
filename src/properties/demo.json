@@ -1,0 +1,969 @@
+{
+  "schemaVersion": 1,
+  "id": "demo",
+  "name": "Home Engine",
+  "location": "Fictional demonstration property",
+  "livingAreaSqFt": 3200,
+  "units": "plan-pixels",
+  "origin": [
+    450,
+    825
+  ],
+  "calibration": {
+    "method": "area-match",
+    "confidence": "synthetic",
+    "excludes": []
+  },
+  "floors": [
+    {
+      "id": "lower",
+      "name": "Lower",
+      "elevation": 0,
+      "height": 2.55,
+      "offsetZ": 0,
+      "outline": [
+        [
+          100,
+          500
+        ],
+        [
+          800,
+          500
+        ],
+        [
+          800,
+          1150
+        ],
+        [
+          100,
+          1150
+        ]
+      ],
+      "opening": null,
+      "ceilingOpening": [
+        500,
+        850,
+        735,
+        920
+      ]
+    },
+    {
+      "id": "main",
+      "name": "Main",
+      "elevation": 2.85,
+      "height": 2.75,
+      "offsetZ": 0,
+      "outline": [
+        [
+          100,
+          500
+        ],
+        [
+          800,
+          500
+        ],
+        [
+          800,
+          1150
+        ],
+        [
+          100,
+          1150
+        ]
+      ],
+      "opening": [
+        500,
+        850,
+        735,
+        920
+      ],
+      "ceilingOpening": [
+        500,
+        850,
+        735,
+        920
+      ]
+    },
+    {
+      "id": "upper",
+      "name": "Upper",
+      "elevation": 5.85,
+      "height": 2.55,
+      "offsetZ": 0,
+      "outline": [
+        [
+          100,
+          500
+        ],
+        [
+          800,
+          500
+        ],
+        [
+          800,
+          1150
+        ],
+        [
+          100,
+          1150
+        ]
+      ],
+      "opening": [
+        500,
+        850,
+        735,
+        920
+      ],
+      "ceilingOpening": null
+    }
+  ],
+  "garage": [],
+  "balcony": [],
+  "walls": [
+    {
+      "floor": 0,
+      "start": [
+        100,
+        500
+      ],
+      "end": [
+        800,
+        500
+      ],
+      "openings": [
+        [
+          0.08,
+          0.25,
+          0.8,
+          2.15,
+          "w"
+        ],
+        [
+          0.4,
+          0.58,
+          0.8,
+          2.15,
+          "w"
+        ],
+        [
+          0.75,
+          0.92,
+          0.8,
+          2.15,
+          "w"
+        ]
+      ],
+      "exterior": true
+    },
+    {
+      "floor": 0,
+      "start": [
+        800,
+        500
+      ],
+      "end": [
+        800,
+        1150
+      ],
+      "openings": [
+        [
+          0.13,
+          0.35,
+          0.8,
+          2.15,
+          "w"
+        ],
+        [
+          0.73,
+          0.85,
+          0,
+          2.1,
+          "d"
+        ]
+      ],
+      "exterior": true
+    },
+    {
+      "floor": 0,
+      "start": [
+        800,
+        1150
+      ],
+      "end": [
+        100,
+        1150
+      ],
+      "openings": [
+        [
+          0.15,
+          0.35,
+          0.8,
+          2.15,
+          "w"
+        ],
+        [
+          0.65,
+          0.86,
+          0.8,
+          2.15,
+          "w"
+        ]
+      ],
+      "exterior": true
+    },
+    {
+      "floor": 0,
+      "start": [
+        100,
+        1150
+      ],
+      "end": [
+        100,
+        500
+      ],
+      "openings": [
+        [
+          0.22,
+          0.45,
+          0.8,
+          2.15,
+          "w"
+        ],
+        [
+          0.65,
+          0.83,
+          0.8,
+          2.15,
+          "w"
+        ]
+      ],
+      "exterior": true
+    },
+    {
+      "floor": 0,
+      "start": [
+        420,
+        500
+      ],
+      "end": [
+        420,
+        1150
+      ],
+      "openings": [
+        [
+          0.4,
+          0.56,
+          0,
+          2.1,
+          "d"
+        ]
+      ],
+      "exterior": false
+    },
+    {
+      "floor": 1,
+      "start": [
+        100,
+        500
+      ],
+      "end": [
+        800,
+        500
+      ],
+      "openings": [
+        [
+          0.08,
+          0.25,
+          0.8,
+          2.15,
+          "w"
+        ],
+        [
+          0.4,
+          0.58,
+          0.8,
+          2.15,
+          "w"
+        ],
+        [
+          0.75,
+          0.92,
+          0.8,
+          2.15,
+          "w"
+        ]
+      ],
+      "exterior": true
+    },
+    {
+      "floor": 1,
+      "start": [
+        800,
+        500
+      ],
+      "end": [
+        800,
+        1150
+      ],
+      "openings": [
+        [
+          0.13,
+          0.35,
+          0.8,
+          2.15,
+          "w"
+        ],
+        [
+          0.73,
+          0.85,
+          0,
+          2.1,
+          "d"
+        ]
+      ],
+      "exterior": true
+    },
+    {
+      "floor": 1,
+      "start": [
+        800,
+        1150
+      ],
+      "end": [
+        100,
+        1150
+      ],
+      "openings": [
+        [
+          0.15,
+          0.35,
+          0.8,
+          2.15,
+          "w"
+        ],
+        [
+          0.65,
+          0.86,
+          0.8,
+          2.15,
+          "w"
+        ]
+      ],
+      "exterior": true
+    },
+    {
+      "floor": 1,
+      "start": [
+        100,
+        1150
+      ],
+      "end": [
+        100,
+        500
+      ],
+      "openings": [
+        [
+          0.22,
+          0.45,
+          0.8,
+          2.15,
+          "w"
+        ],
+        [
+          0.65,
+          0.83,
+          0.8,
+          2.15,
+          "w"
+        ]
+      ],
+      "exterior": true
+    },
+    {
+      "floor": 1,
+      "start": [
+        420,
+        500
+      ],
+      "end": [
+        420,
+        1150
+      ],
+      "openings": [
+        [
+          0.4,
+          0.56,
+          0,
+          2.1,
+          "d"
+        ]
+      ],
+      "exterior": false
+    },
+    {
+      "floor": 2,
+      "start": [
+        100,
+        500
+      ],
+      "end": [
+        800,
+        500
+      ],
+      "openings": [
+        [
+          0.08,
+          0.25,
+          0.8,
+          2.15,
+          "w"
+        ],
+        [
+          0.4,
+          0.58,
+          0.8,
+          2.15,
+          "w"
+        ],
+        [
+          0.75,
+          0.92,
+          0.8,
+          2.15,
+          "w"
+        ]
+      ],
+      "exterior": true
+    },
+    {
+      "floor": 2,
+      "start": [
+        800,
+        500
+      ],
+      "end": [
+        800,
+        1150
+      ],
+      "openings": [
+        [
+          0.13,
+          0.35,
+          0.8,
+          2.15,
+          "w"
+        ],
+        [
+          0.73,
+          0.85,
+          0,
+          2.1,
+          "d"
+        ]
+      ],
+      "exterior": true
+    },
+    {
+      "floor": 2,
+      "start": [
+        800,
+        1150
+      ],
+      "end": [
+        100,
+        1150
+      ],
+      "openings": [
+        [
+          0.15,
+          0.35,
+          0.8,
+          2.15,
+          "w"
+        ],
+        [
+          0.65,
+          0.86,
+          0.8,
+          2.15,
+          "w"
+        ]
+      ],
+      "exterior": true
+    },
+    {
+      "floor": 2,
+      "start": [
+        100,
+        1150
+      ],
+      "end": [
+        100,
+        500
+      ],
+      "openings": [
+        [
+          0.22,
+          0.45,
+          0.8,
+          2.15,
+          "w"
+        ],
+        [
+          0.65,
+          0.83,
+          0.8,
+          2.15,
+          "w"
+        ]
+      ],
+      "exterior": true
+    },
+    {
+      "floor": 2,
+      "start": [
+        420,
+        500
+      ],
+      "end": [
+        420,
+        1150
+      ],
+      "openings": [
+        [
+          0.4,
+          0.56,
+          0,
+          2.1,
+          "d"
+        ]
+      ],
+      "exterior": false
+    }
+  ],
+  "rooms": [
+    {
+      "id": "room-0-west",
+      "floor": 0,
+      "name": "West room",
+      "position": [
+        250,
+        1000
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "room-0-east",
+      "floor": 0,
+      "name": "East room",
+      "position": [
+        650,
+        670
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "room-1-west",
+      "floor": 1,
+      "name": "Living room",
+      "position": [
+        250,
+        1000
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "room-1-east",
+      "floor": 1,
+      "name": "Dining room",
+      "position": [
+        650,
+        670
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "room-2-west",
+      "floor": 2,
+      "name": "West room",
+      "position": [
+        250,
+        1000
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "room-2-east",
+      "floor": 2,
+      "name": "East room",
+      "position": [
+        650,
+        670
+      ],
+      "yaw": 0
+    }
+  ],
+  "entities": [
+    {
+      "id": "entity-1",
+      "kind": "obj",
+      "args": [
+        0,
+        265,
+        790,
+        3,
+        0.024,
+        3.7,
+        {
+          "material": "rug"
+        }
+      ]
+    },
+    {
+      "id": "entity-2",
+      "kind": "sofa",
+      "args": [
+        0,
+        320,
+        790,
+        -1.5707963267948966,
+        {
+          "material": "fabric"
+        },
+        2.4
+      ]
+    },
+    {
+      "id": "entity-3",
+      "kind": "table",
+      "args": [
+        0,
+        245,
+        790,
+        1.15,
+        0.65,
+        0.44,
+        {
+          "material": "black"
+        }
+      ]
+    },
+    {
+      "id": "entity-4",
+      "kind": "chair",
+      "args": [
+        0,
+        245,
+        680,
+        0,
+        {
+          "material": "fabric"
+        }
+      ]
+    },
+    {
+      "id": "entity-5",
+      "kind": "light",
+      "args": [
+        0,
+        260,
+        790,
+        2.38,
+        15
+      ]
+    },
+    {
+      "id": "entity-6",
+      "kind": "light",
+      "args": [
+        0,
+        620,
+        680,
+        2.38,
+        17
+      ]
+    },
+    {
+      "id": "entity-7",
+      "kind": "bed",
+      "args": [
+        0,
+        625,
+        680
+      ]
+    },
+    {
+      "id": "entity-8",
+      "kind": "obj",
+      "args": [
+        1,
+        265,
+        790,
+        3,
+        0.024,
+        3.7,
+        {
+          "material": "rug"
+        }
+      ]
+    },
+    {
+      "id": "entity-9",
+      "kind": "sofa",
+      "args": [
+        1,
+        320,
+        790,
+        -1.5707963267948966,
+        {
+          "material": "fabric"
+        },
+        2.4
+      ]
+    },
+    {
+      "id": "entity-10",
+      "kind": "requestModel",
+      "args": [
+        {
+          "ref": "entity-9"
+        },
+        "SheenWoodLeatherSofa",
+        2.4,
+        1.03,
+        1.05
+      ]
+    },
+    {
+      "id": "entity-11",
+      "kind": "table",
+      "args": [
+        1,
+        245,
+        790,
+        1.15,
+        0.65,
+        0.44,
+        {
+          "material": "black"
+        }
+      ]
+    },
+    {
+      "id": "entity-12",
+      "kind": "chair",
+      "args": [
+        1,
+        245,
+        680,
+        0,
+        {
+          "material": "fabric"
+        }
+      ]
+    },
+    {
+      "id": "entity-13",
+      "kind": "requestModel",
+      "args": [
+        {
+          "ref": "entity-12"
+        },
+        "SheenChair",
+        0.85,
+        1.02,
+        0.85
+      ]
+    },
+    {
+      "id": "entity-14",
+      "kind": "light",
+      "args": [
+        1,
+        260,
+        790,
+        2.38,
+        15
+      ]
+    },
+    {
+      "id": "entity-15",
+      "kind": "light",
+      "args": [
+        1,
+        620,
+        680,
+        2.38,
+        17
+      ]
+    },
+    {
+      "id": "entity-16",
+      "kind": "table",
+      "args": [
+        1,
+        620,
+        670,
+        1.9,
+        0.9,
+        0.76,
+        {
+          "material": "wood"
+        }
+      ]
+    },
+    {
+      "id": "entity-17",
+      "kind": "chair",
+      "args": [
+        1,
+        620,
+        620,
+        0,
+        {
+          "material": "fabric"
+        }
+      ]
+    },
+    {
+      "id": "entity-18",
+      "kind": "chair",
+      "args": [
+        1,
+        620,
+        720,
+        3.141592653589793,
+        {
+          "material": "fabric"
+        }
+      ]
+    },
+    {
+      "id": "entity-19",
+      "kind": "cabinets",
+      "args": [
+        1,
+        770,
+        530,
+        770,
+        740
+      ]
+    },
+    {
+      "id": "entity-20",
+      "kind": "obj",
+      "args": [
+        2,
+        265,
+        790,
+        3,
+        0.024,
+        3.7,
+        {
+          "material": "rug"
+        }
+      ]
+    },
+    {
+      "id": "entity-21",
+      "kind": "sofa",
+      "args": [
+        2,
+        320,
+        790,
+        -1.5707963267948966,
+        {
+          "material": "fabric"
+        },
+        2.4
+      ]
+    },
+    {
+      "id": "entity-22",
+      "kind": "table",
+      "args": [
+        2,
+        245,
+        790,
+        1.15,
+        0.65,
+        0.44,
+        {
+          "material": "black"
+        }
+      ]
+    },
+    {
+      "id": "entity-23",
+      "kind": "chair",
+      "args": [
+        2,
+        245,
+        680,
+        0,
+        {
+          "material": "fabric"
+        }
+      ]
+    },
+    {
+      "id": "entity-24",
+      "kind": "light",
+      "args": [
+        2,
+        260,
+        790,
+        2.38,
+        15
+      ]
+    },
+    {
+      "id": "entity-25",
+      "kind": "light",
+      "args": [
+        2,
+        620,
+        680,
+        2.38,
+        17
+      ]
+    },
+    {
+      "id": "entity-26",
+      "kind": "bed",
+      "args": [
+        2,
+        625,
+        680
+      ]
+    }
+  ],
+  "stairs": [
+    {
+      "low": 0,
+      "high": 1,
+      "x0": 500,
+      "x1": 735,
+      "z": 885,
+      "width": 1.08
+    },
+    {
+      "low": 1,
+      "high": 2,
+      "x0": 500,
+      "x1": 735,
+      "z": 885,
+      "width": 1.08
+    }
+  ],
+  "viewpoint": {
+    "floor": 1,
+    "position": [
+      260,
+      650
+    ],
+    "yaw": 0,
+    "photo": null
+  },
+  "notes": "Entirely synthetic demonstration, no listing-derived data."
+}

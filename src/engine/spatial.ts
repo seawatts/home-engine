@@ -1,0 +1,6 @@
+export type Collider={x:number;z:number;halfX:number;halfZ:number;angle:number};
+export function circleHitsBox(x:number,z:number,r:number,b:Collider){const dx=x-b.x,dz=z-b.z,c=Math.cos(b.angle),s=Math.sin(b.angle),lx=c*dx-s*dz,lz=s*dx+c*dz;const ox=Math.max(Math.abs(lx)-b.halfX,0),oz=Math.max(Math.abs(lz)-b.halfZ,0);return ox*ox+oz*oz<r*r}
+export class SpatialHash{private cells=new Map<string,Collider[]>();private cellSize:number;constructor(size=1.5){if(size<=0)throw Error('Invalid size');this.cellSize=size}private i(x:number){return Math.floor(x/this.cellSize)}
+ insert(b:Collider){const c=Math.abs(Math.cos(b.angle)),s=Math.abs(Math.sin(b.angle)),rx=c*b.halfX+s*b.halfZ,rz=s*b.halfX+c*b.halfZ;for(let i=this.i(b.x-rx);i<=this.i(b.x+rx);i++)for(let j=this.i(b.z-rz);j<=this.i(b.z+rz);j++){const k=i+','+j,v=this.cells.get(k);if(v)v.push(b);else this.cells.set(k,[b])}}
+ blocked(x:number,z:number,r=.16){const out=new Set<Collider>();for(let i=this.i(x-r);i<=this.i(x+r);i++)for(let j=this.i(z-r);j<=this.i(z+r);j++)for(const b of this.cells.get(i+','+j)??[])out.add(b);return [...out].some(b=>circleHitsBox(x,z,r,b))}
+}

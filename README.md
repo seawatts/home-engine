@@ -1,5 +1,25 @@
 # Home Engine
 
-A reusable, mobile-first residential digital-twin engine built with Three.js and TypeScript.
+Mobile-first, property-independent residential walkthrough engine. Three.js / TypeScript / Vite. The public repository contains a fictional demo; actual property manifests, photographs and scan data are intentionally excluded.
 
-The renderer and sample property data are public; actual property captures and private reference materials remain separate. The first migration will preserve the existing walkthrough while moving the engine into version control.
+## Local development
+Node 22+. Run `npm install`, `npm run build`, and `npm run dev`. No API keys needed. External sample assets may fail and use procedural fallbacks.
+
+## Systems
+- src/engine/manifest.ts — schema validation, plan calibration
+- src/engine/spatial.ts — collision broadphase
+- src/engine/quality.ts — adaptive resolution
+- src/engine/render-pipeline.ts — render lifecycle, telemetry, experimental GTAO
+- src/engine/assets.ts — glTF loading, cache and decoder hooks
+- src/world/bootstrap.js — transitional world, navigation, lighting and controls
+- src/properties/demo.json — fictional three-floor fixture
+- tests/engine.test.mjs — deterministic core tests
+
+## Property packages
+For now, replace the demo import with a separately maintained property manifest in a private workspace. The prototype supports three-floor layouts; generic arbitrary-floor ingestion, meter-native geometry and per-property environment definitions still need engineering. Do not commit listing photos, addresses, exact property plans, account identifiers or credentials to the public repository. See ROADMAP.md.
+
+## Asset attribution
+Khronos glTF Sample Assets: Sheen Chair (Wayfair LLC, CC0); Sheen Wood Leather Sofa (Darmstadt Graphics Group / Eric Chadwick, CC BY 4.0, original Fran Calvente CC0); Diffuse Transmission Plant (Darmstadt Graphics Group / Eric Chadwick, CC BY 4.0, original Rico Cilliers CC0). See https://github.com/KhronosGroup/glTF-Sample-Assets and https://creativecommons.org/licenses/by/4.0/. Optional scanned material/HDR sources: Poly Haven (CC0). Verify source asset licenses before redistribution.
+
+## Validation
+Static checks and tests are mandatory. Browser and physical iPhone rendering and performance must be validated before promotion. The public demo is not a photorealistic reconstruction or measurement survey.
