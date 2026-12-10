@@ -12,13 +12,19 @@ export class FloorAssetStream<T extends StreamJob> {
   private visible = new Set<number>();
   private active = 0;
   private disposed = false;
+  private readonly load: (job: T) => Promise<boolean>;
+  private readonly report: (status: StreamStatus) => void;
+  private readonly limit: number;
   constructor(
     jobs: readonly T[],
-    private readonly load: (job: T) => Promise<boolean>,
-    private readonly report: (status: StreamStatus) => void,
-    private readonly limit = 2,
+    load: (job: T) => Promise<boolean>,
+    report: (status: StreamStatus) => void,
+    limit = 2,
   ) {
     if (!Number.isSafeInteger(limit) || limit < 1) throw Error('Invalid streaming concurrency');
+    this.load = load;
+    this.report = report;
+    this.limit = limit;
     const keys = new Set<string>();
     this.jobs = jobs.map(job => {
       if (!job.key || keys.has(job.key) || !Number.isSafeInteger(job.floor) || job.floor < 0) throw Error('Invalid stream job');
