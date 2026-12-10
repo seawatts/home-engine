@@ -107,3 +107,15 @@ test('local reflection probes are gated by walkthrough and Ultra mode',async({pa
  await page.locator('[data-quality=balanced]').click();
  await expect.poll(async()=> (await state(page)).assets.reflections).toMatch(/Off/);
 });
+
+
+test('baked diffuse lightmaps bind on daylight and disable at night or after repaint',async({page})=>{
+ await page.locator('[data-hour="13"]').click();
+ await expect.poll(async()=> (await state(page)).assets.lightmaps).toBe('6 of 6 active · diffuse sky bake');
+ await page.locator('[data-hour="22"]').click();
+ await expect.poll(async()=> (await state(page)).assets.lightmaps).toBe('0 of 6 active · diffuse sky bake');
+ await page.locator('[data-hour="13"]').click();await page.locator('[data-color="#a4ad92"]').click();
+ await expect.poll(async()=> (await state(page)).assets.lightmaps).toBe('4 of 6 active · diffuse sky bake');
+ await page.locator('[data-color="#e8e3d8"]').click();
+ await expect.poll(async()=> (await state(page)).assets.lightmaps).toBe('6 of 6 active · diffuse sky bake');
+});
