@@ -1,0 +1,9 @@
+# Local source asset cache
+
+See [local release instructions](./local-release.md) for the required verification and prebuilt release gate. This cache does not change that policy.
+
+## Reuse reviewed source assets
+
+After a successful asset download, original source bytes are stored in the ignored `.asset-cache/v1/` directory outside `public`. Each subsequent asset build checks the approved URL, locked byte count, SHA-256 and format before accepting a cache hit; invalid entries must be fetched again and verified. Downloads are committed to the cache atomically. The current nine-source lock totals 33,837,617 bytes (about 33.8 MB), so a fully warmed cache can avoid that much repeated source download per build. This is a lock-derived potential saving, not a measured CDN transfer. Derived Meshopt assets are still rebuilt with the installed toolchain; neither the release validation gate nor optimizer checks are skipped. The cache is per checkout, requires an initial successful download, and does not replace npm or Playwright caches. It may be removed manually to reclaim disk space; never copy it into the deployment. `SOURCE_CACHE_SUMMARY` reports hits and reused bytes.
+
+After all locked assets are successfully prepared, `ASSET_OUTPUT_PRUNED` reports obsolete content-addressed files removed from the dedicated ignored `public/engine-assets` directory. Unknown files, directories and symlinks fail validation rather than being silently removed. Do not run asset preparation concurrently in the same checkout. Partial/fallback builds do not prune. The static release staging gate independently rejects stale or unexpected assets, unknown catalog entries and nonmatching hashed filenames before copying the tested output. The original-source cache is unaffected; existing deployed rollback snapshots are not deleted.
