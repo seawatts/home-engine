@@ -1,0 +1,7 @@
+# Proximity-aware furniture streaming
+
+Walkthrough mode starts located jobs within 6 m of the current camera's horizontal world position, nearest first, on visible floors only. Floor offsets and group transforms are included via getWorldPosition. Focus refreshes after 0.5 m of cumulative movement or a floor/mode change. In-flight work finishes, concurrency stays at two, and procedural furniture remains until a model succeeds. Unknown positions remain eligible. Overview intentionally preserves eager visible-floor loading, including All floors.
+
+In a synthetic scheduler fixture, two of three visible-floor jobs load at the initial viewpoint and the third is deferred until movement (one-third fewer initial requests in that fixture only). The initial overview may already load the main-floor assets before entering walk mode, and several instances can share one cached GLB, so this is not a measured network-byte, memory or FPS saving. The radius is an initial heuristic, not room-portal visibility. Loaded resources are retained; safe shared-GPU-resource eviction, memory budgeting and actual device benchmarks are future work.
+
+Verification: all seven focused/existing streaming tests passed on local Node 22.16.0, strict standalone TypeScript 5.8.3 passed. Browser regression is included but has not run; full application verification and prebuilt deployment remain blocked by unavailable dependencies. No remote runners authorized.
