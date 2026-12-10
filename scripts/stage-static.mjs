@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {verifyAssetOutput} from './asset-output.mjs';
 
 const root=process.cwd();
 const dist=path.join(root,'dist');
@@ -8,6 +9,8 @@ const output=path.join(root,'.vercel','output');
 const lock=JSON.parse(await fs.readFile(path.join(root,'assets.lock.json'),'utf8'));
 const catalog=JSON.parse(await fs.readFile(path.join(dist,'engine-assets','catalog.json'),'utf8'));
 if(lock.schemaVersion!==1||catalog.schemaVersion!==1||!lock.assets||!catalog.assets)throw Error('Invalid asset catalog');
+if(Object.keys(catalog.assets).length!==Object.keys(lock.assets).length)throw Error('Unexpected catalog entries');
+await verifyAssetOutput(path.join(dist,'engine-assets'),catalog.assets);
 for(const [id,source] of Object.entries(lock.assets)){
  const a=catalog.assets[id];
  if(a?.state!=='bundled'||a.sourceSha256!==source.sha256||!/^\/engine-assets\/[A-Za-z0-9_]+-[0-9a-f]{12}\.(jpg|hdr|glb)$/.test(a.url??''))throw Error('Missing or unverified asset: '+id);
