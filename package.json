@@ -15,7 +15,7 @@
     "build:assets": "npm run assets:prepare && npm run build",
     "verify:local": "npm run assets:strict && npm run build && npm run test:browser",
     "stage:local": "node scripts/stage-static.mjs",
-    "release:local": "npm run verify:local && npm run stage:local && vercel deploy --prebuilt --prod"
+    "release:local": "node scripts/watch-main.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
