@@ -1,0 +1,58 @@
+import {test,expect,type Page} from '@playwright/test';
+type State={floor:number;mode:string;yaw:number;pitch:number;invertY:boolean;walk:number[];camera:number[];joystick:number[];stair:{low:number;high:number}|null;timeHour:number;lightMode:string;quality:string;drawCalls:number;triangles:number;assets:Record<string,string>};
+const state=(page:Page)=>page.evaluate(()=> (window as unknown as {__homeEngineDiagnostics:()=>State}).__homeEngineDiagnostics());
+async function pointer(page:Page,type:string,id:number,x:number,y:number){await page.locator('#stage canvas').dispatchEvent(type,{pointerId:id,pointerType:'touch',clientX:x,clientY:y,isPrimary:id===1,bubbles:true,cancelable:true,buttons:type==='pointerup'||type==='pointercancel'?0:1})}
+test.beforeEach(async({page})=>{
+ // Core navigation must work even without any third-party graphics assets.
+ await page.route('**/*',r=>new URL(r.request().url()).origin==='http://127.0.0.1:4173'?r.continue():r.abort());
+ await page.goto('/?diagnostics=1');
+ await expect(page.locator('#loading')).toHaveCount(0);
+ await expect.poll(async()=> (await state(page)).drawCalls).toBeGreaterThan(0);
+});
+test('renders geometry and changes graphics quality without a page error',async({page})=>{
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ expect((await state(page)).triangles).toBeGreaterThan(0);
+ await page.locator('[data-quality=performance]').click();
+ await expect.poll(async()=> (await state(page)).quality).toBe('performance');
+ await page.locator('[data-quality=ultra]').click();
+ await expect.poll(async()=> (await state(page)).quality).toBe('ultra');
+ await expect.poll(async()=> (await state(page)).drawCalls).toBeGreaterThan(0);
+ await page.locator('[data-quality=balanced]').click();
+ expect(errors).toEqual([]);
+});
+test('floating joystick and simultaneous look reset on cancel',async({page})=>{
+ await page.locator('[data-mode=walk]').click();
+ const initial=await state(page);
+ await pointer(page,'pointerdown',1,110,130);await pointer(page,'pointermove',1,110,95);
+ await expect(page.locator('#stick')).toBeVisible();
+ await expect.poll(async()=> (await state(page)).joystick[1]).toBeLessThan(-.5);
+ await pointer(page,'pointerdown',2,650,130);await pointer(page,'pointermove',2,680,160);
+ await expect.poll(async()=> (await state(page)).pitch).toBeLessThan(initial.pitch);
+ await expect.poll(async()=>{const a=await state(page);return Math.hypot(a.walk[0]-initial.walk[0],a.walk[2]-initial.walk[2])}).toBeGreaterThan(.03);
+ await pointer(page,'pointercancel',1,110,95);await pointer(page,'pointerup',2,680,160);
+ await expect(page.locator('#stick')).toBeHidden();expect((await state(page)).joystick).toEqual([0,0]);
+});
+test('invert Y persists and immersive mode restores controls',async({page})=>{
+ await page.locator('[data-mode=walk]').click();await page.locator('#invert').click();
+ await expect(page.locator('#invert')).toHaveAttribute('aria-pressed','true');
+ const before=(await state(page)).pitch;
+ await pointer(page,'pointerdown',2,650,120);await pointer(page,'pointermove',2,650,160);await pointer(page,'pointerup',2,650,160);
+ expect((await state(page)).pitch).toBeGreaterThan(before);
+ await page.locator('#immersive').click();await expect(page.locator('#menu')).toBeHidden();await expect(page.locator('#immersiveExit')).toBeVisible();
+ await page.locator('#immersiveExit').click();await expect(page.locator('#menu')).toBeVisible();
+ await page.reload();await expect(page.locator('#loading')).toHaveCount(0);await expect(page.locator('#invert')).toHaveAttribute('aria-pressed','true');
+});
+test('stairs traverse between floors using actual movement',async({page})=>{
+ await page.locator('[data-floor="0"]').click();
+ await page.getByRole('button',{name:'↑ Stairs up',exact:true}).click();
+ await page.keyboard.down('w');
+ try{await expect.poll(async()=> (await state(page)).floor,{timeout:35000}).toBe(1)}finally{await page.keyboard.up('w')}
+ await page.getByRole('button',{name:'↓ Stairs down',exact:true}).click();await page.keyboard.down('w');
+ try{await expect.poll(async()=> (await state(page)).floor,{timeout:35000}).toBe(0)}finally{await page.keyboard.up('w')}
+});
+test('day/night and lights controls update and persist',async({page})=>{
+ await page.locator('[data-hour="22"]').click();await expect(page.locator('#timeLabel')).toHaveText('10:00 PM');expect((await state(page)).timeHour).toBe(22);
+ await page.locator('#lights').click();expect((await state(page)).lightMode).toBe('on');
+ await page.reload();await expect(page.locator('#loading')).toHaveCount(0);
+ expect((await state(page)).timeHour).toBe(22);expect((await state(page)).lightMode).toBe('on');
+});

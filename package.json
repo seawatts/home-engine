@@ -7,7 +7,9 @@
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "build": "npm run check && npm test && vite build",
-    "dev": "vite"
+    "dev": "vite",
+    "test:browser": "playwright test",
+    "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
     "three": "0.180.0"
@@ -15,6 +17,7 @@
   "devDependencies": {
     "@types/three": "0.180.0",
     "typescript": "5.8.3",
-    "vite": "6.3.5"
+    "vite": "6.3.5",
+    "@playwright/test": "1.51.1"
   }
 }

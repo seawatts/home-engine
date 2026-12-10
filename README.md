@@ -23,3 +23,6 @@ Khronos glTF Sample Assets: Sheen Chair (Wayfair LLC, CC0); Sheen Wood Leather S
 
 ## Validation
 Static checks and tests are mandatory. Browser and physical iPhone rendering and performance must be validated before promotion. The public demo is not a photorealistic reconstruction or measurement survey.
+
+## Browser tests
+Run `npx playwright install chromium`, `npm run build`, and `npm run test:browser`. The suite uses a landscape mobile viewport and software WebGL, with network fallback coverage. Physical iPhone performance still requires real-device testing. A read-only `?diagnostics=1` mode exposes live scene state for regression tests.
