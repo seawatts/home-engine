@@ -64,7 +64,7 @@ function requestModel(g,id,w,h,d){
  const f=groups.indexOf(parent);if(f<0)throw Error('Model must be assigned to a floor');
  gltfQueue.push({g,id,w,h,d,floor:f,key:'model-'+gltfQueue.length});
 }
-function syncAssets(){if(assetStream)assetStream.setView(groups.flatMap((g,i)=>g.visible?[i]:[]),mode==='walk'?walk:null)}
+function syncAssets(){if(assetStream)assetStream.setView(groups.flatMap((g,i)=>g.visible?[i]:[]),mode==='walk'?walk:null,selectedQuality)}
 function loadFurniture(){
  const manager=new AssetManager(renderer);
  const jobs=gltfQueue.map(job=>{const p=job.g.getWorldPosition(new T.Vector3());return {...job,position:{x:p.x,z:p.z}}});
@@ -163,7 +163,7 @@ function blocked(x,z){return floor!=='all'&&collision[floor].blocked(x,z)}
 let selectedQuality='balanced';try{let q=localStorage.getItem('house-quality');if(['performance','balanced','ultra'].includes(q))selectedQuality=q}catch{}
 const pipeline=new RenderPipeline(renderer,scene,camera,s=>{$('#performanceStatus').textContent=s},selectedQuality);
 reflectionProbes=new RoomReflections(renderer,scene,groups,property.rooms.map(r=>({id:r.id,floor:r.floor,x:X(r.position[0]),z:Z(r.position[1])+shiftZ(r.floor),y:Y[r.floor]+Math.min(1.5,H[r.floor]-.2)})),sky,s=>{assets.reflections=s;showAssets()});
-function setQuality(q){selectedQuality=q;document.querySelectorAll('[data-quality]').forEach(b=>b.classList.toggle('active',b.dataset.quality===q));try{localStorage.setItem('house-quality',q)}catch{};void pipeline.setMode(q)}
+function setQuality(q){selectedQuality=q;document.querySelectorAll('[data-quality]').forEach(b=>b.classList.toggle('active',b.dataset.quality===q));try{localStorage.setItem('house-quality',q)}catch{};void pipeline.setMode(q);syncAssets()}
 document.querySelectorAll('[data-quality]').forEach(b=>b.onclick=()=>setQuality(b.dataset.quality));$('#floorTitle').textContent=property.name;$('#area').textContent=property.livingAreaSqFt.toLocaleString()+' ft² · fictional demonstration';
 $('#reference').hidden=!property.viewpoint.photo;if(property.viewpoint.photo)$('#compare img').src=property.viewpoint.photo;
 $('#floors').replaceChildren();for(let i=0;i<property.floors.length;i++){let b=document.createElement('button');b.dataset.floor=i;b.textContent=property.floors[i].name;b.onclick=()=>setFloor(i);$('#floors').append(b)}let allButton=document.createElement('button');allButton.dataset.floor='all';allButton.textContent='All floors';allButton.onclick=()=>setFloor('all');$('#floors').append(allButton);

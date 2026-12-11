@@ -1,9 +1,10 @@
 export type StreamPoint = { x: number; z: number };
 export type StreamJob = { key: string; floor: number; position?: StreamPoint };
 export type JobState = 'queued' | 'loading' | 'ready' | 'failed';
-export type StreamStatus = { total: number; queued: number; loading: number; ready: number; failed: number; visible: number[]; deferred: number; focused: boolean; evicted: number };
-const radius = 6;
-const evictionRadius = 9;
+export type StreamStatus = { total: number; queued: number; loading: number; ready: number; failed: number; visible: number[]; deferred: number; focused: boolean; evicted: number; quality: StreamQuality };
+export type StreamQuality = 'performance' | 'balanced' | 'ultra';
+// World-space meters. Wider retention bands avoid repeated decoding near boundaries.
+const ranges = { performance: { load: 4, retain: 6 }, balanced: { load: 6, retain: 9 }, ultra: { load: 8, retain: 12 } } as const;
 const movementThreshold = .5;
 const distance = (a: StreamPoint, b: StreamPoint) => Math.hypot(a.x-b.x,a.z-b.z);
 const validPoint = (p: StreamPoint) => Number.isFinite(p.x) && Number.isFinite(p.z);
@@ -17,6 +18,7 @@ export class FloorAssetStream<T extends StreamJob> {
   private readonly jobs: { job: T; state: JobState }[];
   private visible = new Set<number>();
   private focus: StreamPoint | null = null;
+  private quality: StreamQuality = 'balanced';
   private active = 0;
   private disposed = false;
   private readonly load: (job: T) => Promise<boolean>;
@@ -47,10 +49,10 @@ export class FloorAssetStream<T extends StreamJob> {
     if (!this.visible.has(job.floor)) return Infinity;
     if (!this.focus || !job.position) return 0;
     const d = distance(this.focus, job.position);
-    return d <= radius ? d : Infinity;
+    return d <= ranges[this.quality].load ? d : Infinity;
   }
   get status(): StreamStatus {
-    const s: StreamStatus = {total: this.jobs.length, queued: 0, loading: 0, ready: 0, failed: 0, visible: [...this.visible], deferred: 0, focused: this.focus !== null, evicted: this.evicted};
+    const s: StreamStatus = {total: this.jobs.length, queued: 0, loading: 0, ready: 0, failed: 0, visible: [...this.visible], deferred: 0, focused: this.focus !== null, evicted: this.evicted, quality: this.quality};
     for (const e of this.jobs) {
       s[e.state]++;
       if (e.state === 'queued' && this.visible.has(e.job.floor) && this.priority(e.job) === Infinity) s.deferred++;
@@ -59,13 +61,15 @@ export class FloorAssetStream<T extends StreamJob> {
   }
   setVisible(floors: readonly number[]) { this.setView(floors, null); }
   /** Atomically update floor visibility and optional world-space walking focus. */
-  setView(floors: readonly number[], focus: StreamPoint | null) {
+  setView(floors: readonly number[], focus: StreamPoint | null, quality: StreamQuality = this.quality) {
     if (this.disposed) return;
+    if (!Object.hasOwn(ranges, quality)) throw Error('Invalid streaming quality');
     const next = new Set(floors);
     if ([...next].some(n => !Number.isSafeInteger(n) || n < 0) || (focus !== null && !validPoint(focus))) throw Error('Invalid stream view');
     const sameFloors = next.size === this.visible.size && [...next].every(n => this.visible.has(n));
     const sameFocus = focus === null ? this.focus === null : this.focus !== null && distance(focus,this.focus) < movementThreshold;
-    if (sameFloors && sameFocus) return;
+    if (sameFloors && sameFocus && quality === this.quality) return;
+    this.quality = quality;
     this.visible = next;
     this.focus = focus === null ? null : {x:focus.x,z:focus.z};
     this.pump();
@@ -75,7 +79,7 @@ export class FloorAssetStream<T extends StreamJob> {
     for (const entry of this.jobs) {
       if (entry.state !== 'ready') continue;
       const job = entry.job;
-      if (this.visible.has(job.floor) && (!job.position || distance(this.focus,job.position) <= evictionRadius)) continue;
+      if (this.visible.has(job.floor) && (!job.position || distance(this.focus,job.position) <= ranges[this.quality].retain)) continue;
       if (this.evict(job)) { entry.state = 'queued'; this.evicted++; }
     }
   }
