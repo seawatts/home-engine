@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bakePropertyLightmaps,insidePolygon} from '../src/engine/lightmap-bake.ts';
+import {bakePropertyLightmaps,insidePolygon,slabOccludesSky} from '../src/engine/lightmap-bake.ts';
 const floor={id:'main',outline:[[0,0],[4,0],[4,4],[0,4]],elevation:0,height:3,offsetZ:0,opening:null,ceilingOpening:null};
 const wall=(start,end,openings=[])=>({floor:0,start,end,openings,exterior:true});
 const room={id:'synthetic',units:'meters',origin:[0,0],floors:[floor],walls:[wall([0,0],[4,0]),wall([4,0],[4,4]),wall([4,4],[0,4]),wall([0,4],[0,0])]};
@@ -32,4 +32,17 @@ test('upper structural slabs block lower-floor sky, but displaced or open slabs 
  const hole=[-31,-31,35,35];
  const open=bakePropertyLightmaps({...lower,floors:[lower.floors[0],{...upper,opening:hole,ceilingOpening:hole}]},1,4).floors[0];
  assert.deepEqual(open,exposed);
+});
+
+test('exact slab sky visibility preserves narrow shafts and concave edges independently of grid resolution',()=>{
+ const slab={y:3,outline:[[0,0],[4,0],[4,2],[2,2],[2,4],[0,4]],hole:[.9,.9,1.1,1.1]};
+ const ray=(x,z)=>slabOccludesSky([x,0,z],[x,100,z],slab);
+ assert.equal(ray(1,1),false,'small shaft is open');
+ assert.equal(ray(1.2,1),true,'solid slab next to shaft');
+ assert.equal(ray(3,3),false,'concave notch is open');
+ assert.equal(ray(1,3),true,'solid concave arm');
+ assert.equal(slabOccludesSky([1,0,0],[1,6,2],slab),false,'oblique ray intersects shaft');
+ assert.equal(slabOccludesSky([1,3,2],[1,100,2],slab),false,'origin on slab is excluded');
+ assert.equal(slabOccludesSky([1,0,2],[1,3,2],slab),false,'endpoint on slab is excluded');
+ assert.equal(slabOccludesSky([0,2,0],[4,2,4],slab),false,'parallel ray does not intersect');
 });
