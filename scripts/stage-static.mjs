@@ -4,13 +4,14 @@ import {verifyBuiltAsset} from './built-asset.mjs';
 import {verifyAssetOutput} from './asset-output.mjs';
 import {verifyPublicOutput} from './public-output.mjs';
 import {verifyBasisOutput} from './basis-output.mjs';
+import {parsePublicCatalog} from './public-catalog.mjs';
 
 const root=process.cwd();
 const dist=path.join(root,'dist');
 const output=path.join(root,'.vercel','output');
 await verifyPublicOutput(dist);
 const lock=JSON.parse(await fs.readFile(path.join(root,'assets.lock.json'),'utf8'));
-const catalog=JSON.parse(await fs.readFile(path.join(dist,'engine-assets','catalog.json'),'utf8'));
+const catalog=parsePublicCatalog(await fs.readFile(path.join(dist,'engine-assets','catalog.json'),'utf8'));
 if(lock.schemaVersion!==1||catalog.schemaVersion!==1||!lock.assets||!catalog.assets)throw Error('Invalid asset catalog');
 if(Object.keys(catalog.assets).length!==Object.keys(lock.assets).length)throw Error('Unexpected catalog entries');
 await verifyAssetOutput(path.join(dist,'engine-assets'),catalog.assets);
