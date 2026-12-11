@@ -60,3 +60,21 @@ for (const name of ['.vercel','.vercel/output']) {
     assert.deepEqual(await fs.readdir(target),['keep.txt']);
   });
 }
+
+for (const existing of [false,true]) {
+  test('interrupted staging fails closed with output '+(existing?'present':'absent'),async t => {
+    const {root,parent,output} = await fixture(t,existing);
+    const previous = path.join(parent,'.stage-interrupted','previous');
+    await fs.mkdir(previous,{recursive:true});
+    await fs.writeFile(path.join(previous,'recover.txt'),'recoverable artifact');
+    let prepared = false;
+    await assert.rejects(replaceStagedOutput(root,async dir => {
+      prepared = true;
+      await writeNext(dir);
+    }),/Unresolved staging transaction/);
+    assert.equal(prepared,false);
+    assert.equal(await fs.readFile(path.join(previous,'recover.txt'),'utf8'),'recoverable artifact');
+    if (existing) assert.equal(await fs.readFile(path.join(output,'old.txt'),'utf8'),'old artifact');
+    else await assert.rejects(fs.lstat(output),{code:'ENOENT'});
+  });
+}

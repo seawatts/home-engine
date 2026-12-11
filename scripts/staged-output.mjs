@@ -16,6 +16,11 @@ async function directoryExists(dir) {
 export async function replaceStagedOutput(root, prepare) {
   const parent = path.join(root, '.vercel');
   if (!await directoryExists(parent)) await fs.mkdir(parent);
+  // A crash can leave the only prior artifact in a scratch directory.
+  // Never silently proceed or delete it; require operator inspection first.
+  if ((await fs.readdir(parent)).some(name => name.startsWith('.stage-'))) {
+    throw Error('Unresolved staging transaction; inspect .vercel/.stage-* before retrying');
+  }
   const output = path.join(parent, 'output');
   const hadOutput = await directoryExists(output);
   const scratch = await fs.mkdtemp(path.join(parent, '.stage-'));
