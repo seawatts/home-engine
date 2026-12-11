@@ -1,8 +1,9 @@
-import {validateMetricRing,containsMetricPoint,metricPlanScale} from './metric-plan.ts';
+import {validateSite,type Site} from './solar.ts';
+import {validateMetricRing,containsMetricPoint,containsMetricOpening,metricPlanScale} from './metric-plan.ts';
 export type Point=[number,number];
 export type Opening=[number,number,number,number,'w'|'f'|'a'|'d'];
 export type Floor={id:string;name:string;elevation:number;height:number;offsetZ:number;outline:Point[];opening:number[]|null;ceilingOpening:number[]|null};
-export type Property={schemaVersion:1;id:string;name:string;location:string;livingAreaSqFt:number;units:'plan-pixels'|'meters';origin:Point;floors:Floor[];garage:Point[];balcony:Point[];walls:{floor:number;start:Point;end:Point;openings:Opening[];exterior:boolean}[];rooms:{id:string;floor:number;name:string;position:Point;yaw:number}[];entities:{id:string;kind:string;args:unknown[]}[];stairs:{low:number;high:number;x0:number;x1:number;z:number;width:number}[];viewpoint:{floor:number;position:Point;yaw:number;photo:string|null};notes:string};
+export type Property={schemaVersion:1;id:string;name:string;location:string;livingAreaSqFt:number;units:'plan-pixels'|'meters';origin:Point;floors:Floor[];garage:Point[];balcony:Point[];walls:{floor:number;start:Point;end:Point;openings:Opening[];exterior:boolean}[];rooms:{id:string;floor:number;name:string;position:Point;yaw:number}[];entities:{id:string;kind:string;args:unknown[]}[];stairs:{low:number;high:number;x0:number;x1:number;z:number;width:number}[];viewpoint:{floor:number;position:Point;yaw:number;photo:string|null};notes:string;site?:Site};
 export const polygonArea=(p:Point[]):number=>Math.abs(p.reduce((a,v,i)=>a+v[0]*p[(i+1)%p.length][1]-v[1]*p[(i+1)%p.length][0],0))/2;
 export function metersPerPlanUnit(p:Property){if(p.units==='meters')return metricPlanScale();const a=p.floors.reduce((s,f)=>s+polygonArea(f.outline),0)-polygonArea(p.garage);if(!(a>0&&p.livingAreaSqFt>0))throw Error('Invalid area');return Math.sqrt(p.livingAreaSqFt*.09290304/a)}
 const kinds=new Set('obj sofa chair table fireplace plant lamp light cabinets bed group soft requestModel'.split(' '));
@@ -18,10 +19,10 @@ export function validateProperty(raw:unknown):Property {
  for(const e of p.entities){if(ids.has(e.id)||typeof e.id!=='string'||!kinds.has(e.kind)||!Array.isArray(e.args))throw Error('Invalid entity');for(const a of e.args){if(a&&typeof a==='object'&&'ref' in a&&!ids.has(String(a.ref)))throw Error('Invalid entity reference');if(typeof a==='number'&&!n(a))throw Error('Nonfinite arg')}ids.add(e.id)}
  for(const s of p.stairs)if(!floor(s.low)||!floor(s.high)||s.high!==s.low+1||![s.x0,s.x1,s.z,s.width].every(n)||s.x1<=s.x0||s.width<=0)throw Error('Invalid stairs');
  if(!p.viewpoint||!floor(p.viewpoint.floor)||!point(p.viewpoint.position)||!n(p.viewpoint.yaw)||(p.viewpoint.photo!==null&&(typeof p.viewpoint.photo!=='string'||!p.viewpoint.photo.startsWith('/'))))throw Error('Invalid viewpoint');if(p.units==='meters'){
-  p.floors.forEach((f,i)=>{validateMetricRing(f.outline,`Floor ${i}`);if(i>0&&f.elevation<p.floors[i-1].elevation+p.floors[i-1].height-.001)throw Error('Overlapping metric floors')});
+  p.floors.forEach((f,i)=>{validateMetricRing(f.outline,`Floor ${i}`);for(const hole of [f.opening,f.ceilingOpening])if(hole!==null&&!containsMetricOpening(f.outline,hole))throw Error(`Floor ${i}: metric opening must lie strictly inside outline`);if(i>0&&f.elevation<p.floors[i-1].elevation+p.floors[i-1].height-.001)throw Error('Overlapping metric floors')});
   for(const [label,outline] of [['Garage',p.garage],['Balcony',p.balcony]] as const)if(outline.length)validateMetricRing(outline,label);
   for(const w of p.walls)for(const o of w.openings)if(o[3]>p.floors[w.floor].height+.001)throw Error('Metric wall opening exceeds floor height');
   for(const r of p.rooms)if(!containsMetricPoint(p.floors[r.floor].outline,r.position))throw Error('Metric room position outside floor');
   if(!containsMetricPoint(p.floors[p.viewpoint.floor].outline,p.viewpoint.position))throw Error('Metric viewpoint outside floor');
- }metersPerPlanUnit(p);return p
+ }if(p.site!==undefined)validateSite(p.site);metersPerPlanUnit(p);return p
 }

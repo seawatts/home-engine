@@ -1,0 +1,17 @@
+# Combined visual release candidate
+
+Refs #1, #2, #3, #5, #15, #24. Combines exact source blobs from #16 (`e33a46e6911b70b0a14085d8daed2716d3567a0b`), #17 (`6d9f54cf217f74617b54bc549b154fbba465e47d`) and #20 (`9a1a52b2712226d2c40c0a9e06472374f889844c`) on main `51f0c06f19ccb98e26b862c51f4dae59303f6e09`. Shared bootstrap keeps seasonal solar state, modulates baked lightmaps using the same daylight calculation, preserves repaint invalidation and synchronizes proximity streaming during walkthrough. Browser suite retains the three source suites and adds a cross-feature regression. No private property data or infrastructure changes.
+
+This is a draft integration candidate, not a verified release. The existing individual PRs remain open for traceability; merge at most one combined version after review and full local testing, then reconcile/close superseded PRs. Run `npm run verify:local` with cached dependencies/assets and Chromium, review the exact candidate, then use the guarded main-only `npm run release:local` on the authenticated release checkout. Do not trigger remote builds. No app, typecheck, browser, performance or production validation was run in this iteration. Earlier individual fixture tests do not validate this combination. No new measurements or acceptance claims.
+
+## Release-gate hardening
+
+The browser gate now refuses to reuse a server on the preview port, rejects focused (`test.only`) runs, and fails rather than skips the packaged furniture eviction test if required GLBs are absent. This prevents a stale local server or fallback-only build from satisfying the combined candidate's browser verification. Stop any existing server on port 4173 before `npm run verify:local`; do not change the port to bypass the gate. Negative-path verification (occupied port, missing catalog, focused test) and the complete browser suite must still be run locally. No runtime code or asset changes in this follow-up.
+
+## Public output allowlist
+
+Static staging now rejects arbitrary root files and directories, source maps, nested bundle directories, symlinks and non-JS/CSS viewer bundle files. Only the current fictional viewer's index, hashed Vite bundles, optional release marker and separately lock-validated engine-assets tree are permitted. Unknown outputs fail without deletion; the check runs before reading the asset catalog or replacing the existing staged bundle. This protects against accidentally copying listing photos or raw property files into dist, but cannot establish that the allowed JS/HTML or asset contents contain no sensitive data. Continue reviewing source provenance and the exact built artifact. Future static scene packages must extend the allowlist with explicit reviewed validation. Six dependency-free fixture tests authored; not executed here. Validate the actual Vite output on the local release machine before merge; no change to renderer, cloud configuration or public fixture.
+
+## Locked asset identity at staging
+
+Raw JPEG/HDR and original GLB fallback payloads must equal the reviewed source lock, not merely the generated catalog's claimed SHA. Check catalog provenance and extension against the lock and revalidate the actual asset format. Meshopt outputs must be smaller than the original and declare the compression extension. These checks do not prove derived GLB lineage; the clean local build and reviewed optimizer remain required. Five focused test cases authored; no local execution or production claim.

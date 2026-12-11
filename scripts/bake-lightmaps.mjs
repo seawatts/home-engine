@@ -1,0 +1,10 @@
+import fs from 'node:fs/promises';
+import {validateProperty,metersPerPlanUnit} from '../src/engine/manifest.ts';
+import {bakePropertyLightmaps} from '../src/engine/lightmap-bake.ts';
+const input=JSON.parse(await fs.readFile('src/properties/demo.json','utf8'));
+const property=validateProperty(input);
+const result=bakePropertyLightmaps(property,metersPerPlanUnit(property));
+await fs.mkdir('src/generated',{recursive:true});
+await fs.writeFile('src/generated/demo-lightmaps.json.tmp',JSON.stringify(result)+'\n');
+await fs.rename('src/generated/demo-lightmaps.json.tmp','src/generated/demo-lightmaps.json');
+console.log('Baked',result.floors.length*2,'static indirect-light maps; patches:',result.floors.map(f=>f.patches).join(', '));

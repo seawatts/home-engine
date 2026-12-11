@@ -46,3 +46,22 @@ test('metric manifest rejects out-of-floor anchors and excessively tall openings
   const q=property();q.viewpoint.position=[2,-1];assert.throws(()=>validateProperty(q),/viewpoint/);
   const r=property();r.walls[0].openings[0][3]=3;assert.throws(()=>validateProperty(r),/opening exceeds/);
 });
+
+const site={latitude:47.61,longitude:-122.33,timeZone:'America/Los_Angeles',northYawDeg:90};
+test('solar site and metric geometry are independently validated',()=>{
+ const p={...property(),site};assert.equal(metersPerPlanUnit(validateProperty(p)),1);assert.deepEqual(validateProperty(p).site,site);
+ assert.throws(()=>validateProperty({...p,site:{...site,latitude:91}}),/Invalid solar site/);
+ const q={...property(),site};q.rooms[0].position=[11,2];assert.throws(()=>validateProperty(q),/room position/);
+});
+test('optional solar site works with legacy pixel plans without changing area calibration',()=>{
+ const p={...property(),units:'plan-pixels',site};const scale=metersPerPlanUnit(validateProperty(p));delete p.site;
+ assert.equal(metersPerPlanUnit(validateProperty(p)),scale);
+ assert.throws(()=>validateProperty({...p,site:null}),/Invalid solar site/);
+});
+
+test('metric floor and ceiling cutouts must be interior; legacy pixel plans unchanged',()=>{
+ const p=property();p.floors[1].opening=[2,2,4,4];p.floors[0].ceilingOpening=[2,2,4,4];assert.equal(validateProperty(p),p);
+ p.floors[1].opening=[0,2,4,4];assert.throws(()=>validateProperty(p),/metric opening/);
+ p.floors[1].opening=null;p.floors[0].ceilingOpening=[2,2,11,4];assert.throws(()=>validateProperty(p),/metric opening/);
+ p.units='plan-pixels';assert.equal(validateProperty(p),p);
+});

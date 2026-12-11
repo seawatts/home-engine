@@ -1,5 +1,15 @@
-# Floor-scoped asset streaming
+# Floor-scoped and proximity asset streaming
 
-Detailed glTF requests are tagged with their owning floor. A two-slot scheduler only starts jobs on currently visible floors, including both floors during stair traversal. In-flight requests finish rather than being cancelled on navigation, and the existing model cache deduplicates downloads by asset ID. Failed loads preserve the stand-ins. Loaded objects remain resident to prevent repeat decode stalls; eviction and room/portal-level streaming are future work. The read-only diagnostics expose counts and visible floors. This changes only model loading, not the static structural scene or material downloads.
+Detailed glTF requests are tagged with their owning floor. A two-slot scheduler only starts jobs on currently visible floors, including both floors during stair traversal. In-flight requests finish rather than being cancelled on navigation, and concurrent requests share decoded source resources. Failed loads preserve the stand-ins. During walking, nearby jobs are prioritized and distant instances evict to their stand-ins; the last lease releases the source. Overview still eagerly loads visible floors.
 
-Validation: scheduler tests cover visibility, concurrent work, floor changes, failures, duplicate keys and disposal. Browser coverage checks visible-floor transitions and terminal accounting. A real-device comparison on a property with models across multiple floors is still required to quantify memory and startup improvements. The small demo has detailed models on its main floor only.
+Walking quality policies (meters, horizontal distance to the instance origin):
+
+| Quality | Load radius | Retain radius |
+| --- | ---: | ---: |
+| Performance | 4 | 6 |
+| Balanced (default) | 6 | 9 |
+| Ultra | 8 | 12 |
+
+Changing graphics quality re-evaluates streaming immediately, including when standing still. The retention band avoids repeatedly decoding near a boundary. The read-only diagnostics expose the selected streaming quality and counts. These are initial tuning values, not measured device budgets. This is distance-based instance selection, not geometric model LOD or portal visibility; static structures and materials are unaffected.
+
+Regression coverage includes floor changes, concurrency, proximity, eviction, quality changes and late decode completion. The new quality tests are authored but not executed in the unavailable local checkout. Real-device memory, frame time, and visual pop-in measurements remain necessary.
