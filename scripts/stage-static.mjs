@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {createHash} from 'node:crypto';
+import {verifyBuiltAsset} from './built-asset.mjs';
 import {verifyAssetOutput} from './asset-output.mjs';
 import {verifyPublicOutput} from './public-output.mjs';
 
@@ -17,7 +17,7 @@ for(const [id,source] of Object.entries(lock.assets)){
  const a=catalog.assets[id];
  if(a?.state!=='bundled'||a.sourceSha256!==source.sha256||!/^\/engine-assets\/[A-Za-z0-9_]+-[0-9a-f]{12}\.(jpg|hdr|glb)$/.test(a.url??''))throw Error('Missing or unverified asset: '+id);
  const bytes=await fs.readFile(path.join(dist,a.url.slice(1)));
- if(bytes.length!==a.bytes||createHash('sha256').update(bytes).digest('hex')!==a.sha256)throw Error('Invalid built asset: '+id);
+ verifyBuiltAsset(id,source,a,bytes);
 }
 await fs.access(path.join(dist,'index.html'));
 async function checkFiles(dir){for(const item of await fs.readdir(dir,{withFileTypes:true})){if(item.isSymbolicLink()||/^(private|\.env(?:\..*)?)$/i.test(item.name))throw Error('Private file or symlink in public output: '+item.name);if(item.isDirectory())await checkFiles(path.join(dir,item.name));else if(!item.isFile())throw Error('Unexpected build output: '+item.name)}}
