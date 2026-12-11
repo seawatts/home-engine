@@ -17,3 +17,19 @@ test('texture grid has correct bounds, packing and coordinate calibration',()=>{
 test('invalid bake budget and degenerate polygons fail safely',()=>{
  assert.throws(()=>bakePropertyLightmaps(room,0,4));assert.throws(()=>bakePropertyLightmaps(room,1,20));assert.throws(()=>bakePropertyLightmaps({...room,floors:[{...floor,outline:[[0,0],[0,1],[0,2]]}]},1));assert.equal(insidePolygon([1,1],floor.outline),true);assert.equal(insidePolygon([5,1],floor.outline),false);
 });
+
+test('upper structural slabs block lower-floor sky, but displaced or open slabs do not',()=>{
+ const lower=structuredClone(room);
+ lower.floors[0].ceilingOpening=[-1,-1,5,5];
+ const exposed=bakePropertyLightmaps(lower,1,4).floors[0];
+ const baseline=energy(exposed.floor)+energy(exposed.ceiling);
+ assert.ok(baseline>0,'open-top lower room must receive indirect sky light');
+ const upper={id:'upper',outline:[[-30,-30],[34,-30],[34,34],[-30,34]],elevation:3,height:3,offsetZ:0,opening:null,ceilingOpening:null};
+ const covered=bakePropertyLightmaps({...lower,floors:[lower.floors[0],upper]},1,4).floors[0];
+ assert.ok(energy(covered.floor)+energy(covered.ceiling)<baseline,'overhead slab must attenuate indirect sky');
+ const displaced=bakePropertyLightmaps({...lower,floors:[lower.floors[0],{...upper,offsetZ:200}]},1,4).floors[0];
+ assert.deepEqual(displaced,exposed);
+ const hole=[-31,-31,35,35];
+ const open=bakePropertyLightmaps({...lower,floors:[lower.floors[0],{...upper,opening:hole,ceilingOpening:hole}]},1,4).floors[0];
+ assert.deepEqual(open,exposed);
+});

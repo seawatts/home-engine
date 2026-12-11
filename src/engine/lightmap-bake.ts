@@ -18,7 +18,8 @@ const inHole=(x:number,z:number,h:number[]|null)=>!!h&&x>h[0]&&x<h[2]&&z>h[1]&&z
 const q=(a:Vec3,b:Vec3,c:Vec3,d:Vec3):Triangle[]=>[[a,b,c],[a,c,d]];
 export function bakePropertyLightmaps(property:BakeProperty,scale:number,resolution=6):LightmapSet{
  if(!Number.isFinite(scale)||scale<=0||!Number.isInteger(resolution)||resolution<2||resolution>8||property.floors.length>12)throw Error('Invalid lightmap bake budget');
- const floors=property.floors.map((f,fi):FloorMap=>{
+ // Gather every floor's world-space geometry before casting sky rays.
+ const geometry=property.floors.map((f,fi)=>{
  const X=(x:number)=>(x-property.origin[0])*scale,Z=(z:number)=>(z-property.origin[1]+f.offsetZ)*scale;
  const minX=Math.min(...f.outline.map(p=>p[0])),maxX=Math.max(...f.outline.map(p=>p[0])),minZ=Math.min(...f.outline.map(p=>p[1])),maxZ=Math.max(...f.outline.map(p=>p[1]));
  const dx=(maxX-minX)/resolution,dz=(maxZ-minZ)/resolution;
@@ -49,8 +50,16 @@ export function bakePropertyLightmaps(property:BakeProperty,scale:number,resolut
  }};
  let last=0;for(const [s,e,lo,hi] of [...wall.openings].sort((a,b)=>a[0]-b[0])){piece(last,s,0,f.height);piece(s,e,0,Math.min(f.height,lo));piece(s,e,Math.min(f.height,hi),f.height);last=e}piece(last,1,0,f.height);
  }
+ return {id:f.id,patches,triangles,bounds,gridIds};
+ });
+ // Structural occlusion spans floors, including offset floors and modeled shaft openings.
+ // Keep the diffuse transfer solver per-floor to preserve its bounded pair-work budget.
+ const skyOccluders=geometry.flatMap(f=>f.triangles);
+ const totalPatches=geometry.reduce((sum,f)=>sum+f.patches.length,0);
+ if(skyOccluders.length>16384||totalPatches*sky.length*skyOccluders.length>30_000_000)throw Error('Sky visibility work budget exceeded');
+ const floors=geometry.map(({id,patches,triangles,bounds,gridIds}):FloorMap=>{
  // Only interior-facing sky illumination is baked; the moving sun stays a runtime light.
- for(const p of patches){let visible=0,weight=0;for(const d of sky){const w=Math.max(0,dot(p.normal,d));if(!w)continue;weight+=w;const end:Vec3=[p.position[0]+d[0]*100,p.position[1]+d[1]*100,p.position[2]+d[2]*100];if(!segmentOccluded(p.position,end,triangles,.0001))visible+=w;}const amount=weight?visible/weight:0;p.direct=[amount*.86,amount*.92,amount];}
+ for(const p of patches){let visible=0,weight=0;for(const d of sky){const w=Math.max(0,dot(p.normal,d));if(!w)continue;weight+=w;const end:Vec3=[p.position[0]+d[0]*100,p.position[1]+d[1]*100,p.position[2]+d[2]*100];if(!segmentOccluded(p.position,end,skyOccluders,.0001))visible+=w;}const amount=weight?visible/weight:0;p.direct=[amount*.86,amount*.92,amount];}
  const result=bakeDiffuse(patches,triangles,{bounces:3,maxPatches:512,maxTriangles:4096});
  const colors=new Map(result.patches.map(p=>[p.id,p.indirect]));
  const surface=(kind:'floor'|'ceiling'):SurfaceMap=>{
@@ -58,6 +67,6 @@ export function bakePropertyLightmaps(property:BakeProperty,scale:number,resolut
  let id=ids[i];if(!id){let best=Infinity;for(let j=0;j<ids.length;j++){if(!ids[j])continue;const dist=(i%resolution-j%resolution)**2+(Math.floor(i/resolution)-Math.floor(j/resolution))**2;if(dist<best){best=dist;id=ids[j]}}}
  const c=id?colors.get(id):undefined;rgb.push(...(c??[0,0,0]).map(v=>Math.round(Math.max(0,Math.min(1,v))*255)));
  }return {width:resolution,height:resolution,bounds,rgb};};
- return {id:f.id,floor:surface('floor'),ceiling:surface('ceiling'),patches:patches.length,visiblePairs:result.visiblePairs};
+ return {id,floor:surface('floor'),ceiling:surface('ceiling'),patches:patches.length,visiblePairs:result.visiblePairs};
  });return {schemaVersion:1,propertyId:property.id,floors};
 }

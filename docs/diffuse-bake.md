@@ -17,3 +17,7 @@ Limitations: coarse 6×6 maps, center-cell polygon/shaft approximation, simplifi
 ## Main reconciliation
 
 Retains the guarded `release:local` watcher and asset cache ignore rule from main while adding the bake build/dev commands and generated-map ignore rule. The nine other feature file blobs remain identical to the previous PR head. Metric manifest validation and new main authoring modules remain intact. Earlier standalone test results are historical; the reconciled head still requires the full local application/build/browser verification. Do not merge or deploy until it passes.
+
+## Cross-floor sky occlusion (visual release candidate)
+
+Gather world-space structural triangles for all floors before computing direct diffuse-sky visibility, rather than letting skylight rays ignore overhead floors. Preserve per-floor patch-to-patch radiosity (no inter-floor bounce transfer yet). Existing polygon-center sampling and rectangular shaft approximation remain; nearby furniture and fixtures still do not occlude. A separate 30-million worst-case triangle/ray intersection budget and 16,384-triangle limit bound the added sky visibility workload. New synthetic regression covers an overhead slab, a shifted slab and a fully open shaft. Runtime cost and demo image quality must be measured locally; this change has not been executed or benchmarked. No private property inputs or cloud inference/builds.
