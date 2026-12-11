@@ -58,3 +58,10 @@ test('optional solar site works with legacy pixel plans without changing area ca
  assert.equal(metersPerPlanUnit(validateProperty(p)),scale);
  assert.throws(()=>validateProperty({...p,site:null}),/Invalid solar site/);
 });
+
+test('metric floor and ceiling cutouts must be interior; legacy pixel plans unchanged',()=>{
+ const p=property();p.floors[1].opening=[2,2,4,4];p.floors[0].ceilingOpening=[2,2,4,4];assert.equal(validateProperty(p),p);
+ p.floors[1].opening=[0,2,4,4];assert.throws(()=>validateProperty(p),/metric opening/);
+ p.floors[1].opening=null;p.floors[0].ceilingOpening=[2,2,11,4];assert.throws(()=>validateProperty(p),/metric opening/);
+ p.units='plan-pixels';assert.equal(validateProperty(p),p);
+});

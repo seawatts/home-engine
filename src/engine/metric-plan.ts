@@ -36,3 +36,17 @@ export function containsMetricPoint(ring: readonly PlanPoint[], p: PlanPoint): b
 }
 /** Measured coordinates must not be rescaled to match a marketing floor-area figure. */
 export function metricPlanScale(): 1 { return 1; }
+
+/** Three.js Shape holes must lie strictly inside the simple floor polygon. */
+export function containsMetricOpening(ring: readonly PlanPoint[], opening: readonly number[]): boolean {
+  const [x0,z0,x1,z1]=opening;
+  if(opening.length!==4||!opening.every(Number.isFinite)||x1-x0<=2*EPS||z1-z0<=2*EPS)return false;
+  const corners: PlanPoint[]=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
+  if(!corners.every(p=>containsMetricPoint(ring,p)))return false;
+  // Checking corners alone misses exterior notches in concave floor plans.
+  // Touching the outer boundary is also invalid for an interior triangulation hole.
+  for(let i=0;i<ring.length;i++)for(let j=0;j<4;j++){
+    if(intersects(ring[i],ring[(i+1)%ring.length],corners[j],corners[(j+1)%4]))return false;
+  }
+  return true;
+}
