@@ -18,7 +18,7 @@ async function fixture(t) {
 test('current output layout and optional marker pass', async t => {
   const root=await fixture(t);
   await verifyPublicOutput(root);
-  await fs.writeFile(path.join(root,'release.json'),'{}');
+  await fs.writeFile(path.join(root,'release.json'),JSON.stringify({commit:'a'.repeat(40)})+'\n');
   await verifyPublicOutput(root);
 });
 test('arbitrary root data and hidden files are rejected, not removed', async t => {
@@ -59,4 +59,20 @@ test('missing index or JS bundle fails', async t => {
   await assert.rejects(verifyPublicOutput(root), /Missing viewer JS bundle/);
   await fs.unlink(path.join(root,'index.html'));
   await assert.rejects(verifyPublicOutput(root), /Missing public output/);
+});
+test('release marker rejects noncanonical or private metadata without deleting it', async t => {
+  const root=await fixture(t);
+  const file=path.join(root,'release.json');
+  const commit='a'.repeat(40);
+  for(const contents of [
+    '{}', 'not JSON', JSON.stringify({commit:'abc'})+'\n',
+    JSON.stringify({commit:commit.toUpperCase()})+'\n',
+    JSON.stringify({commit,property:'synthetic private metadata'})+'\n',
+    `{"commit":"${commit}","commit":"${commit}"}\n`,
+    JSON.stringify({commit}), JSON.stringify({commit})+'\n\n',
+  ]) {
+    await fs.writeFile(file,contents);
+    await assert.rejects(verifyPublicOutput(root), /Invalid public release marker/);
+    assert.equal(await fs.readFile(file,'utf8'),contents);
+  }
 });

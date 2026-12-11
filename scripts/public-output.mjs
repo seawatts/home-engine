@@ -12,6 +12,15 @@ export async function verifyPublicOutput(dist) {
     const name = entry.name;
     if (name === 'release.json' || name === 'index.html') {
       if (!entry.isFile()) throw Error('Unexpected public file type: ' + name);
+      if (name === 'release.json') {
+        // Accept only the canonical SHA-only marker emitted by watch-main.mjs.
+        // Do not allow arbitrary metadata to ride through the filename allowlist.
+        const file = path.join(dist, name);
+        if ((await fs.stat(file)).size !== 54 ||
+            !/^\{"commit":"[0-9a-f]{40}"\}\n$/.test(await fs.readFile(file, 'utf8'))) {
+          throw Error('Invalid public release marker');
+        }
+      }
     } else if (name === 'assets' || name === 'engine-assets') {
       if (!entry.isDirectory()) throw Error('Unexpected public directory type: ' + name);
     } else {
