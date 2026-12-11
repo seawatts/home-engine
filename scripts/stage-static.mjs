@@ -2,10 +2,12 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {verifyAssetOutput} from './asset-output.mjs';
+import {verifyPublicOutput} from './public-output.mjs';
 
 const root=process.cwd();
 const dist=path.join(root,'dist');
 const output=path.join(root,'.vercel','output');
+await verifyPublicOutput(dist);
 const lock=JSON.parse(await fs.readFile(path.join(root,'assets.lock.json'),'utf8'));
 const catalog=JSON.parse(await fs.readFile(path.join(dist,'engine-assets','catalog.json'),'utf8'));
 if(lock.schemaVersion!==1||catalog.schemaVersion!==1||!lock.assets||!catalog.assets)throw Error('Invalid asset catalog');
