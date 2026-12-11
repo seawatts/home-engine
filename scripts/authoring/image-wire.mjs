@@ -21,6 +21,9 @@ export function rasterType(bytes) {
 export function prepareImageRequest(input, references = []) {
   const { request } = imageJob(input);
   if (!Array.isArray(references) || references.length > maxReferences) throw Error('Too many references');
+  for (let i = 0; i < references.length; i++) {
+    if (!Object.hasOwn(references, i)) throw Error('Invalid reference list');
+  }
   let total = 0;
   const items = references.map(bytes => {
     const mime = rasterType(bytes);
@@ -63,7 +66,12 @@ export function parseImageResponse(payload, { reservedMicros, providerRequestId 
 export async function submitImageFixture({ input, references, reservedMicros, transport } = {}) {
   if (typeof transport !== 'function' || !Number.isSafeInteger(reservedMicros) || reservedMicros <= 0) throw Error('Explicit transport and reservation required');
   const { key, body } = prepareImageRequest(input,references);
-  const response = await transport(body);
+  let response;
+  try {
+    response = await transport(body);
+  } catch {
+    throw Error('Image transport failed; billing outcome unknown');
+  }
   const result = parseImageResponse(response?.payload,{reservedMicros,providerRequestId:response?.providerRequestId});
   return { key, ...result };
 }
