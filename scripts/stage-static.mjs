@@ -3,6 +3,7 @@ import path from 'node:path';
 import {verifyBuiltAsset} from './built-asset.mjs';
 import {verifyAssetOutput} from './asset-output.mjs';
 import {verifyPublicOutput} from './public-output.mjs';
+import {verifyBasisOutput} from './basis-output.mjs';
 
 const root=process.cwd();
 const dist=path.join(root,'dist');
@@ -13,6 +14,7 @@ const catalog=JSON.parse(await fs.readFile(path.join(dist,'engine-assets','catal
 if(lock.schemaVersion!==1||catalog.schemaVersion!==1||!lock.assets||!catalog.assets)throw Error('Invalid asset catalog');
 if(Object.keys(catalog.assets).length!==Object.keys(lock.assets).length)throw Error('Unexpected catalog entries');
 await verifyAssetOutput(path.join(dist,'engine-assets'),catalog.assets);
+await verifyBasisOutput(path.join(dist,'engine-assets','basis'),path.join(root,'node_modules','three','examples','jsm','libs','basis'));
 for(const [id,source] of Object.entries(lock.assets)){
  const a=catalog.assets[id];
  if(a?.state!=='bundled'||a.sourceSha256!==source.sha256||!/^\/engine-assets\/[A-Za-z0-9_]+-[0-9a-f]{12}\.(jpg|hdr|glb)$/.test(a.url??''))throw Error('Missing or unverified asset: '+id);
